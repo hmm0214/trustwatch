@@ -1,0 +1,28 @@
+{
+  "resources": {
+    "public": {
+      "prefix": "/api/public",
+      "sensitivity": 0,
+      "roles": ["employee", "manager", "admin"],
+      "anonymous": true
+    },
+    "internal": {
+      "prefix": "/api/internal",
+      "sensitivity": 1,
+      "roles": ["employee", "manager", "admin"],
+      "anonymous": false
+    },
+    "sensitive": {
+      "prefix": "/api/sensitive",
+      "sensitivity": 2,
+      "roles": ["manager", "admin"],
+      "anonymous": false
+    },
+    "admin": {
+      "prefix": "/api/admin",
+      "sensitivity": 3,
+      "roles": ["admin"],
+      "anonymous": false
+    }
+  }
+}

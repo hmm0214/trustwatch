@@ -1,0 +1,126 @@
+{
+  "realm": "trustwatch",
+  "enabled": true,
+  "displayName": "TrustWatch Lab",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "bruteForceProtected": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "enabledEventTypes": ["LOGIN", "LOGIN_ERROR", "LOGOUT", "CODE_TO_TOKEN", "CODE_TO_TOKEN_ERROR", "REFRESH_TOKEN", "REFRESH_TOKEN_ERROR"],
+  "adminEventsEnabled": true,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyCodeReusable": true,
+  "attributes": {
+    "acr.loa.map": "{\"silver\":\"1\",\"gold\":\"2\"}"
+  },
+  "roles": {
+    "realm": [
+      {"name": "employee", "description": "Regular staff"},
+      {"name": "manager", "description": "Can read sensitive HR/finance data"},
+      {"name": "admin", "description": "System administrator"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "trustwatch-portal",
+      "name": "TrustWatch Portal (public SPA / simulator)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": ["http://app.tw.lab/*", "http://localhost/*"],
+      "webOrigins": ["+"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://app.tw.lab/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-trustwatch-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "trustwatch-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "trustwatch-api",
+      "name": "TrustWatch protected API (audience only)",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "secret": "tw-lab-api-unused"
+    },
+    {
+      "clientId": "trustwatch-controller",
+      "name": "Session Controller / event ingest (service account)",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "secret": "tw-lab-controller-secret"
+    }
+  ],
+  "users": [
+    {
+      "username": "alice", "enabled": true, "email": "alice@tw.lab", "emailVerified": true,
+      "firstName": "Alice", "lastName": "Employee",
+      "realmRoles": ["employee", "default-roles-trustwatch"],
+      "credentials": [
+        {"type": "password", "value": "Passw0rd!alice", "temporary": false},
+        {"type": "otp", "userLabel": "lab-totp",
+         "secretData": "{\"value\":\"tw-lab-totp-alice-0001\"}",
+         "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    },
+    {
+      "username": "bob", "enabled": true, "email": "bob@tw.lab", "emailVerified": true,
+      "firstName": "Bob", "lastName": "Manager",
+      "realmRoles": ["employee", "manager", "default-roles-trustwatch"],
+      "credentials": [
+        {"type": "password", "value": "Passw0rd!bob", "temporary": false},
+        {"type": "otp", "userLabel": "lab-totp",
+         "secretData": "{\"value\":\"tw-lab-totp-bob-00002\"}",
+         "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    },
+    {
+      "username": "carol", "enabled": true, "email": "carol@tw.lab", "emailVerified": true,
+      "firstName": "Carol", "lastName": "Admin",
+      "realmRoles": ["employee", "admin", "default-roles-trustwatch"],
+      "credentials": [
+        {"type": "password", "value": "Passw0rd!carol", "temporary": false},
+        {"type": "otp", "userLabel": "lab-totp",
+         "secretData": "{\"value\":\"tw-lab-totp-carol-003\"}",
+         "credentialData": "{\"subType\":\"totp\",\"digits\":6,\"counter\":0,\"period\":30,\"algorithm\":\"HmacSHA1\"}"}
+      ]
+    },
+    {
+      "username": "service-account-trustwatch-controller",
+      "enabled": true,
+      "serviceAccountClientId": "trustwatch-controller",
+      "clientRoles": {
+        "realm-management": ["manage-users", "view-users", "view-events"]
+      }
+    }
+  ]
+}

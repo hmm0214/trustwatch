@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+experiments/runs/
+*.jsonl
+.ipynb_checkpoints/

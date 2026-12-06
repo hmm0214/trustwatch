@@ -1,0 +1,127 @@
+# TrustWatch — Zero Trust secure access with risk-based continuous authentication
+# Week-1 stack: IdP + PEP + ADS (PA/PE glue) + OPA + demo resources.
+name: trustwatch
+
+x-kc-aliases: &kc-aliases
+  aliases: [kc.tw.lab]
+x-app-aliases: &app-aliases
+  aliases: [app.tw.lab]
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${PG_PASSWORD}
+      KC_HOSTNAME: http://kc.tw.lab:8080
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+    volumes:
+      - ./deploy/keycloak/realm-trustwatch.json:/opt/keycloak/data/import/realm-trustwatch.json:ro
+    ports: ["8080:8080"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks:
+      internal: *kc-aliases
+      net_trusted: *kc-aliases
+      net_remote: *kc-aliases
+      net_untrusted: *kc-aliases
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      start_period: 60s
+      retries: 30
+
+  opa:
+    image: openpolicyagent/opa:${OPA_VERSION}
+    command: ["run", "--server", "--addr=0.0.0.0:8181", "--log-format=json", "--set=decision_logs.console=false", "/bundle"]
+    volumes: ["./deploy/opa/bundle:/bundle:ro"]
+    networks: [internal]
+
+  redis:
+    image: redis:7-alpine
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  ads:
+    build: ./services/ads
+    environment:
+      TW_MODE: ${TW_MODE}
+      TW_ISSUER: http://kc.tw.lab:8080/realms/trustwatch
+      TW_AUDIENCE: trustwatch-api
+      TW_OPA_URL: http://opa:8181/v1/data/trustwatch/authz/result
+      TW_RESOURCES: /config/data.json
+      TW_AUDIT_FILE: /var/log/trustwatch/ads-decisions.jsonl
+    volumes:
+      - ./deploy/opa/bundle/trustwatch/data.json:/config/data.json:ro
+      - logs:/var/log/trustwatch
+    depends_on:
+      keycloak: {condition: service_healthy}
+      opa: {condition: service_started}
+    networks: [internal]
+
+  demo-app:
+    build: ./services/demo-app
+    networks: [internal]          # unreachable except through the PEP
+
+  pep:
+    image: nginx:${NGINX_VERSION}
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - logs:/var/log/trustwatch
+    ports: ["80:80"]
+    depends_on: [ads, demo-app]
+    networks:
+      internal: {}
+      net_trusted: *app-aliases
+      net_remote: *app-aliases
+      net_untrusted: *app-aliases
+
+  # Test/experiment runner (not started by `up`; use `make test`)
+  tester:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    profiles: [tools]
+    volumes: [".:/work"]
+    working_dir: /work
+    environment:
+      TW_APP_URL: http://app.tw.lab
+      TW_ISSUER: http://kc.tw.lab:8080/realms/trustwatch
+    networks:
+      net_trusted:
+        ipv4_address: 10.10.0.100
+
+volumes:
+  pgdata:
+  logs:
+
+networks:
+  internal:
+    internal: true
+  net_trusted:        # zone TRUSTED_LAB
+    ipam: {config: [{subnet: 10.10.0.0/16}]}
+  net_remote:         # zone REMOTE
+    ipam: {config: [{subnet: 172.16.0.0/16}]}
+  net_untrusted:      # zone UNTRUSTED
+    ipam: {config: [{subnet: 192.168.50.0/24}]}
