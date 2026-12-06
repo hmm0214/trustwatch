@@ -6,3 +6,5 @@ __pycache__/
 experiments/runs/
 *.jsonl
 .ipynb_checkpoints/
+*.egg-info/
+build/
