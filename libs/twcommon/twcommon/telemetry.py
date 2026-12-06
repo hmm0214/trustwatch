@@ -70,6 +70,8 @@ def record_request(r, *, sid: str, user: str, sub: str, acr: str | None, auth_ti
             "first_zone": zone, "last_zone": zone, "first_ua": ua or "", "last_ua": ua or "",
             "last_seen": now, "status": "active"})
         events.append("session_started")
+        if device_id:
+            r.sadd(keys.device_sessions(device_id), sid)
     else:
         if (ip or "") != s.get("last_ip"):
             events.append("ip_changed")

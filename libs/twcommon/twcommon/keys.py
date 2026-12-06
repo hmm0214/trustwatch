@@ -27,6 +27,10 @@ def device(device_id: str) -> str:    # hash: managed, compliant, posture(json),
     return f"tw:dev:{device_id}"
 
 
+def device_sessions(device_id: str) -> str:   # set of sids bound to the device
+    return f"tw:dev:{device_id}:sessions"
+
+
 def revoked(sid: str) -> str:         # string with TTL = remaining token lifetime
     return f"tw:revoked:{sid}"
 
@@ -40,4 +44,7 @@ def risk(sid: str) -> str:            # hash: score, raw, groups, contributions,
 
 
 ACTIVE_SESSIONS = "tw:sessions:active"   # zset sid -> last_seen
-EVENTS = "tw:events"                     # stream: type, sid, ts, detail(json)
+EVENTS = "tw:events"                     # stream: type, sid, ts, detail(json)  (PIP -> risk-engine)
+RISK_UPDATES = "tw:risk-updates"         # stream: sid, score, ts, trigger      (risk-engine -> PA)
+ENFORCEMENT = "tw:enforcement"           # stream: sid, action, ts, reason      (PA audit)
+CONFIG_RISK = "tw:config:risk"           # json RiskConfig overrides (hot-swappable for sweeps)
