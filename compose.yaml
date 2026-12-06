@@ -1,11 +1,19 @@
 # TrustWatch — Zero Trust secure access with risk-based continuous authentication
-# Week-1 stack: IdP + PEP + ADS (PA/PE glue) + OPA + demo resources.
+# Full stack; TW_MODE=A (baseline JWT+RBAC) or B (continuous, risk-based).
 name: trustwatch
 
 x-kc-aliases: &kc-aliases
   aliases: [kc.tw.lab]
-x-app-aliases: &app-aliases
-  aliases: [app.tw.lab]
+x-dev-aliases: &dev-aliases
+  aliases: [device-service]
+x-tw-env: &tw-env
+  TW_MODE: ${TW_MODE}
+  TW_REEVAL: ${TW_REEVAL:-S5}
+  TW_REDIS_URL: redis://redis:6379/0
+  TW_KC_BASE: http://kc.tw.lab:8080
+  TW_KC_REALM: trustwatch
+  TW_KC_CLIENT_ID: trustwatch-controller
+  TW_KC_CLIENT_SECRET: ${TW_KC_CLIENT_SECRET:-}
 
 services:
   postgres:
@@ -64,9 +72,9 @@ services:
       interval: 5s
 
   ads:
-    build: ./services/ads
+    build: {context: ., dockerfile: services/ads/Dockerfile}
     environment:
-      TW_MODE: ${TW_MODE}
+      <<: *tw-env
       TW_ISSUER: http://kc.tw.lab:8080/realms/trustwatch
       TW_AUDIENCE: trustwatch-api
       TW_OPA_URL: http://opa:8181/v1/data/trustwatch/authz/result
@@ -78,7 +86,41 @@ services:
     depends_on:
       keycloak: {condition: service_healthy}
       opa: {condition: service_started}
+      redis: {condition: service_healthy}
     networks: [internal]
+
+  # ---- mode B: PE (risk) / PA (session controller) / PIP (device) ----------
+  risk-engine:
+    build: {context: ., dockerfile: services/risk-engine/Dockerfile}
+    environment: *tw-env
+    depends_on:
+      redis: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    networks: [internal]
+
+  session-controller:
+    build: {context: ., dockerfile: services/session-controller/Dockerfile}
+    environment:
+      <<: *tw-env
+      TW_OPA_SESSION_URL: http://opa:8181/v1/data/trustwatch/session/result
+    depends_on:
+      redis: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    networks: [internal]
+
+  device-service:              # agents on every zone send signed heartbeats here
+    build: {context: ., dockerfile: services/device-service/Dockerfile}
+    environment:
+      TW_REDIS_URL: redis://redis:6379/0
+      TW_DEVICES: /config/devices.json
+    volumes: ["./deploy/devices.json:/config/devices.json:ro"]
+    depends_on:
+      redis: {condition: service_healthy}
+    networks:
+      internal: {}
+      net_trusted: *dev-aliases
+      net_remote: *dev-aliases
+      net_untrusted: *dev-aliases
 
   demo-app:
     build: ./services/demo-app
@@ -93,9 +135,9 @@ services:
     depends_on: [ads, demo-app]
     networks:
       internal: {}
-      net_trusted: *app-aliases
-      net_remote: *app-aliases
-      net_untrusted: *app-aliases
+      net_trusted: {aliases: [app.tw.lab], ipv4_address: 10.10.0.10}
+      net_remote: {aliases: [app.tw.lab], ipv4_address: 172.16.0.10}
+      net_untrusted: {aliases: [app.tw.lab], ipv4_address: 192.168.50.10}
 
   # Test/experiment runner (not started by `up`; use `make test`)
   tester:
@@ -108,9 +150,11 @@ services:
     environment:
       TW_APP_URL: http://app.tw.lab
       TW_ISSUER: http://kc.tw.lab:8080/realms/trustwatch
-    networks:
-      net_trusted:
-        ipv4_address: 10.10.0.100
+      TW_DEVICES: /work/deploy/devices.json
+    networks:   # one address per zone; twlib.net binds the source IP to pick the zone
+      net_trusted: {ipv4_address: 10.10.0.100}
+      net_remote: {ipv4_address: 172.16.0.100}
+      net_untrusted: {ipv4_address: 192.168.50.100}
 
 volumes:
   pgdata:
