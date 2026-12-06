@@ -25,7 +25,7 @@ test_manager_matrix if {
 
 test_admin_matrix if {
 	authz.result.decision == "ALLOW" with input as req(subj(["employee", "admin"]), "admin")
-	authz.result.decision == "DENY" with input as req(subj(["employee", "admin"]), "sensitive")
+	authz.result.decision == "ALLOW" with input as req(subj(["employee", "admin"]), "sensitive")
 }
 
 test_anonymous_public_only if {

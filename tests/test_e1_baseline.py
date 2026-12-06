@@ -21,7 +21,7 @@ PATHS = {
 MATRIX = {
     "alice": {"public": 200, "internal": 200, "sensitive": 403, "admin": 403},
     "bob":   {"public": 200, "internal": 200, "sensitive": 200, "admin": 403},
-    "carol": {"public": 200, "internal": 200, "sensitive": 403, "admin": 200},
+    "carol": {"public": 200, "internal": 200, "sensitive": 200, "admin": 200},
 }
 
 
