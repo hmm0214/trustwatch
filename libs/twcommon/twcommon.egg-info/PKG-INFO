@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: twcommon
+Version: 0.1.0
+Summary: TrustWatch shared PIP telemetry and Redis key schema
+Requires-Python: >=3.11
+Requires-Dist: redis>=5
