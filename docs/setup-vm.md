@@ -20,7 +20,8 @@ docker run --rm hello-world
 
 ## 3. Lấy code và chạy
 ```bash
-git clone https://github.com/<user>/trustwatch.git && cd trustwatch
+# repo private: chạy `gh auth login` (hoặc dùng PAT) trên VM trước
+git clone https://github.com/hmm0214/trustwatch.git && cd trustwatch
 make up && make test
 ```
 
