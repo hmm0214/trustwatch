@@ -74,9 +74,13 @@ def _cached_risk(d: Deps, sid: str) -> dict | None:
             "explanation": h.get("explanation")}
 
 
-def _risk_for(d: Deps, sid: str, device: str | None, sensitivity: int) -> tuple[dict, str]:
+def _risk_for(d: Deps, sid: str, device: str | None, sensitivity: int,
+              events: list[str]) -> tuple[dict, str]:
     s = d.strategy
-    fresh = s == "S1" or (s == "S5" and sensitivity >= 2)
+    # S4/S5: a request that itself produced new PIP evidence is evaluated inline,
+    # otherwise the async event consumer would race the very request that caused it.
+    new_evidence = s in ("S4", "S5") and any(e != "session_started" for e in events)
+    fresh = s == "S1" or (s == "S5" and sensitivity >= 2) or new_evidence
     if not fresh:
         c = _cached_risk(d, sid)
         if c is not None:
@@ -119,14 +123,18 @@ def decide(d: Deps, *, claims: dict | None, token_error: str | None, res: Resour
                                 acr=subject.get("acr"), auth_time=claims.get("auth_time"), device_id=dev,
                                 ip=ip, ua=ua, now=now, cfg=d.tcfg)
         t_risk = time.perf_counter()
-        risk, risk_src = _risk_for(d, sid, dev or "-", sensitivity)
+        risk, risk_src = _risk_for(d, sid, dev or "-", sensitivity, events)
         audit.update({"pip_events": events, "risk_ms": round((time.perf_counter() - t_risk) * 1000, 3),
                       "risk_source": risk_src, "risk_score": risk["score"], "risk_override": risk.get("override"),
                       "risk_age_s": round(now - float(risk.get("ts", now)), 3),
                       "risk_trigger": risk.get("trigger"), "risk_explanation": risk.get("explanation")})
         sig = risk.get("signals") or {}
         restricted = d.redis.get(keys.restricted(sid))
-        opa_input["risk"] = {"score": risk["score"], "override": risk.get("override")}
+        # session-binding evidence: an MFA done in another context must not excuse this one
+        binding_broken = bool(sig.get("device_mismatch") or sig.get("ua_changed")
+                              or sig.get("concurrent_contexts", 1) >= 2)
+        opa_input["risk"] = {"score": risk["score"], "override": risk.get("override"),
+                             "binding_broken": binding_broken}
         opa_input["device"] = {"registered": sig.get("device_registered", False),
                                "managed": sig.get("device_managed", False),
                                "compliant": sig.get("device_compliant", False),

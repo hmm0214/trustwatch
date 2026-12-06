@@ -28,6 +28,8 @@ class TelemetryConfig:
     heartbeat_stale_s: float = 15.0
     heartbeat_missing_s: float = 60.0
     retention_s: float = 3600.0
+    velocity_event_threshold: int = 25      # requests per velocity window -> "high_velocity" event
+    deny_burst_event_threshold: int = 5     # denials per deny window -> "deny_burst" event
     work_hours: tuple[int, int] | None = None     # e.g. (7, 19) local hour; None = disabled
 
 
@@ -101,6 +103,14 @@ def record_request(r, *, sid: str, user: str, sub: str, acr: str | None, auth_ti
     rid = uuid.uuid4().hex
     r.zadd(keys.sess_req(sid), {rid: now})
     r.zremrangebyscore(keys.sess_req(sid), 0, now - cfg.retention_s)
+    # behavioural thresholds become events once per window, so event-driven
+    # strategies re-score without waiting for a periodic sweep
+    if r.zcount(keys.sess_req(sid), now - cfg.velocity_window_s, "+inf") > cfg.velocity_event_threshold:
+        if r.set(f"{keys.sess(sid)}:flag:velocity", 1, nx=True, ex=int(cfg.velocity_window_s)):
+            events.append("high_velocity")
+    if r.zcount(keys.sess_deny(sid), now - cfg.deny_window_s, "+inf") >= cfg.deny_burst_event_threshold:
+        if r.set(f"{keys.sess(sid)}:flag:deny", 1, nx=True, ex=int(cfg.deny_window_s)):
+            events.append("deny_burst")
     r.zadd(keys.ACTIVE_SESSIONS, {sid: now})
     for e in events:
         emit(r, e, sid, now, ip=ip, device=dev, zone=zone)

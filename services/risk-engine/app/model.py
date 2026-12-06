@@ -61,7 +61,9 @@ class RiskConfig:
     beta: float = 0.8
     alpha: float = 0.6
     # symmetric = plain EWMA (advisor's formula); asymmetric = fast rise, slow decay
-    smoothing: Literal["symmetric", "asymmetric"] = "symmetric"
+    # Default asymmetric: symmetric EWMA was found to damp a stolen-session jump
+    # (raw 48 -> 28.8) below the step-up band; kept as an E3 variant.
+    smoothing: Literal["symmetric", "asymmetric"] = "asymmetric"
     points: dict[str, float] = field(default_factory=lambda: {
         # identity
         "I.loa_below_2": 15, "I.failed_login_1": 15, "I.failed_login_3": 45, "I.failed_login_10": 70,

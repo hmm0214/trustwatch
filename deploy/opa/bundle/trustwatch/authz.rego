@@ -116,9 +116,12 @@ risk_deny_reasons contains "risk:too_high_for_resource" if {
 
 loa := object.get(input.subject, "loa", 1)
 
+# A recent MFA only excuses the step-up band if the session is still bound to
+# the context where that MFA happened (no device mismatch / UA change / replay).
 fresh_step_up if {
 	loa >= 2
 	object.get(input.subject, "auth_age_s", 1e9) <= pol.step_up_fresh_s
+	not object.get(input, ["risk", "binding_broken"], false)
 }
 
 step_up_reasons contains "loa:below_resource_minimum" if {

@@ -66,7 +66,7 @@ def test_revoked_sid_is_always_100():
 
 def test_symmetric_smoothing_delays_rise():
     s = replace(BASE, device_compliant=False, heartbeat="MISSING")  # D=85 -> raw 68 with weighted_max
-    first = score(s, CFG, prev=0.0)
+    first = score(s, replace(CFG, smoothing="symmetric"), prev=0.0)
     assert first.score == pytest.approx(0.6 * first.raw)
     assert first.score < first.raw
 

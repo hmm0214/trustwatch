@@ -43,7 +43,7 @@ _load_pkg("risk_app", ROOT / "services" / "risk-engine" / "app")
 _load_pkg("sc_app", ROOT / "services" / "session-controller" / "app")
 from ads_app.pipeline import Deps, decide  # noqa: E402
 from ads_app.resources import load_resources, match_resource  # noqa: E402
-from risk_app.service import evaluate_session, load_risk_config, sweep  # noqa: E402
+from risk_app.service import evaluate_session, load_risk_config, sids_for_event, sweep  # noqa: E402
 from sc_app.controller import ControllerConfig, handle_risk_update, restrict, revoke  # noqa: E402
 
 DEVICES = json.loads((ROOT / "deploy" / "devices.json").read_text(encoding="utf-8"))
@@ -132,6 +132,7 @@ class Lab:
     sc_cfg: ControllerConfig = field(default_factory=ControllerConfig)
     log: list = field(default_factory=list)
     _n: int = 0
+    _last_event: str | None = None
 
     def __post_init__(self):
         for dev_id, d in DEVICES["devices"].items():
@@ -166,8 +167,22 @@ class Lab:
         for _ in range(n):
             record_login_failure(self.r, user, self.clock())
 
+    def process_events(self) -> None:
+        """Emulates the risk-engine event consumer (S4/S5) for background events
+        (heartbeats, login failures) that happened since the last call."""
+        if self.strategy not in ("S4", "S5"):
+            return
+        for eid, ev in self.r.xrange(keys.EVENTS, min=f"({self._last_event}" if self._last_event else "-"):
+            self._last_event = eid
+            for sid in sids_for_event(self.r, ev):
+                if ev.get("sid"):
+                    continue          # request-time events are evaluated inline by the ADS
+                evaluate_session(self.r, sid, self.clock(), rcfg=load_risk_config(self.r), tcfg=self.tcfg,
+                                 trigger=f"event:{ev['type']}")
+
     def request(self, sess: Session | None, resource: str, *, zone: str = "TRUSTED",
                 device: str | None = None, forge_device: str | None = None, ua: str = "Firefox/133"):
+        self.process_events()
         path = PATHS[resource]
         proof = None
         dev_hdr = device or forge_device

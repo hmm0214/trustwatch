@@ -45,6 +45,11 @@ test_fresh_step_up_is_not_asked_again if {
 	d(b(fresh, "sensitive", risk(35), good_device, ok_sess)) == "MONITOR"
 }
 
+test_fresh_mfa_does_not_excuse_broken_binding if {
+	fresh := object.union(bob, {"auth_age_s": 60})
+	d(b(fresh, "sensitive", {"score": 35, "override": null, "binding_broken": true}, good_device, ok_sess)) == "STEP_UP"
+}
+
 test_loa1_must_step_up_for_sensitive if {
 	r := authz.result with input as b(object.union(bob, {"loa": 1}), "sensitive", risk(0), good_device, ok_sess)
 	r.decision == "STEP_UP"
