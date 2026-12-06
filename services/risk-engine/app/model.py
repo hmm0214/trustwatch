@@ -64,7 +64,7 @@ class RiskConfig:
     smoothing: Literal["symmetric", "asymmetric"] = "symmetric"
     points: dict[str, float] = field(default_factory=lambda: {
         # identity
-        "I.loa_below_2": 25, "I.failed_login_1": 15, "I.failed_login_3": 45, "I.failed_login_10": 70,
+        "I.loa_below_2": 15, "I.failed_login_1": 15, "I.failed_login_3": 45, "I.failed_login_10": 70,
         # device
         "D.unregistered": 50, "D.unmanaged": 40, "D.noncompliant": 40,
         "D.heartbeat_stale": 15, "D.heartbeat_missing": 45, "D.mismatch": 60,

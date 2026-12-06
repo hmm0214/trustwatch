@@ -32,8 +32,8 @@
     "step_up_fresh_s": 300,
     "step_up_acr": "gold",
     "requirements": {
-      "sensitive": {"managed": true, "compliant": true, "min_loa": 2},
-      "admin": {"managed": true, "compliant": true, "min_loa": 2}
+      "sensitive": {"managed": true, "compliant": true, "heartbeat": true, "min_loa": 2},
+      "admin": {"managed": true, "compliant": true, "heartbeat": true, "min_loa": 2}
     }
   }
 }

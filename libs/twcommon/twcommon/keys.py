@@ -27,6 +27,10 @@ def device(device_id: str) -> str:    # hash: managed, compliant, posture(json),
     return f"tw:dev:{device_id}"
 
 
+def device_enroll(device_id: str) -> str:     # hash: owner, managed, secret (from registry)
+    return f"tw:dev:{device_id}:enroll"
+
+
 def device_sessions(device_id: str) -> str:   # set of sids bound to the device
     return f"tw:dev:{device_id}:sessions"
 

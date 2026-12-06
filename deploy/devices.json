@@ -1,0 +1,16 @@
+{
+  "_comment": "Lab device registry (enrollment). Secrets are lab-only. managed = corporate-managed asset.",
+  "devices": {
+    "dev-alice-laptop": {"owner": "alice", "managed": true,  "secret": "lab-dev-secret-alice-laptop"},
+    "dev-bob-laptop":   {"owner": "bob",   "managed": true,  "secret": "lab-dev-secret-bob-laptop"},
+    "dev-carol-laptop": {"owner": "carol", "managed": true,  "secret": "lab-dev-secret-carol-laptop"},
+    "dev-carol-byod":   {"owner": "carol", "managed": false, "secret": "lab-dev-secret-carol-byod"},
+    "dev-alice-new":    {"owner": "alice", "managed": true,  "secret": "lab-dev-secret-alice-new"}
+  },
+  "compliance": {
+    "disk_encryption": true,
+    "firewall": true,
+    "av_running": true,
+    "max_patch_age_days": 30
+  }
+}

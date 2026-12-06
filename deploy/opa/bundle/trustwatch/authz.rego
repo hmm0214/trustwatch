@@ -65,6 +65,13 @@ deny_reasons contains "device:noncompliant" if {
 	not input.device.compliant
 }
 
+deny_reasons contains "device:heartbeat_missing" if {
+	mode_b
+	authenticated
+	object.get(req, "heartbeat", false)
+	input.device.heartbeat in {"MISSING", "NONE"}
+}
+
 # ------------------------------------------------------------ risk (mode B)
 r_t := object.get(input, ["risk", "score"], 0)
 
