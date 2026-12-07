@@ -21,7 +21,8 @@ reset_identity() {
 
 check_no_5xx() {   # a 5xx means the PEP could not ask the ADS: the run measured nothing
   local n
-  n=$(grep -o '"status": 50[0-9]' "$1/runs.jsonl" 2>/dev/null | wc -l)
+  n=$(grep -c '"status": 50[0-9]' "$1/runs.jsonl" 2>/dev/null || true)   # grep exits 1 on no match
+  n=${n:-0}
   if [ "$n" -gt 0 ]; then echo "ABORT: $n requests got HTTP 5xx in $1 (PEP->ADS broken)"; exit 1; fi
 }
 
