@@ -8,3 +8,4 @@ experiments/runs/
 .ipynb_checkpoints/
 *.egg-info/
 build/
+deploy/vm/seed/
