@@ -17,7 +17,9 @@ Benign run (label = benign):
   fp_session        any user request finally refused (after a completed step-up) or the
                     session was REVOKEd/RESTRICTed.
   false_alarm       risk >= monitor band at any time (noticed but not necessarily disruptive).
-  step_ups          MFA prompts shown to the legitimate user.
+  step_ups          step-up MFA prompts shown to the legitimate user during the session.
+  login_mfa         second-factor prompts at login (mode A always; mode B never, ADR-1).
+                    MFA/100 sessions = step_ups + login_mfa: the fair friction comparison.
   risk_step_ups     prompts caused by risk ("risk:step_up_band"), i.e. not by the resource LoA rule.
 """
 from __future__ import annotations
@@ -34,6 +36,8 @@ _NON_DETECTION = {"rbac:role_not_permitted", "authn:required", "loa:below_resour
 def outcome(run: dict) -> dict:
     o = {k: run[k] for k in ("scenario", "label", "mode", "strategy", "seed")}
     o["error"] = run.get("error")
+    o["evaluations"] = run.get("evaluations", 0)
+    o["duration_s"] = round(run["t_end"] - run["t_start"], 3)
     recs = run["records"]
     if run["label"] == "attack":
         t0 = run["t_attack"] if run["t_attack"] is not None else run["t_start"]
@@ -80,6 +84,7 @@ def outcome(run: dict) -> dict:
                   "fp_session": bool(refused) or disrupted,
                   "false_alarm": bool(run["flags"]),
                   "step_ups": sum(1 for r in user if r["decision"] == "STEP_UP" and not r["retry"]),
+                  "login_mfa": sum(1 for x in run.get("logins", []) if x["actor"] == "user" and x["acr"] == "gold"),
                   "risk_step_ups": sum(1 for r in user if r["decision"] == "STEP_UP" and not r["retry"]
                                        and "risk:step_up_band" in r["reasons"]),
                   "fp_reasons": sorted({x for r in refused for x in r["reasons"]})})
@@ -108,6 +113,8 @@ def aggregate(outcomes: list[dict], by=("scenario", "mode", "strategy")) -> list
         row = dict(zip(by, key))
         row["runs"] = len(os_)
         row["errors"] = sum(1 for o in os_ if o.get("error"))
+        dur = sum(o["duration_s"] for o in os_)
+        row["evals_per_min"] = 60 * sum(o["evaluations"] for o in os_) / dur if dur else 0.0
         att = [o for o in os_ if o["label"] == "attack"]
         ben = [o for o in os_ if o["label"] == "benign"]
         if att:
@@ -120,6 +127,7 @@ def aggregate(outcomes: list[dict], by=("scenario", "mode", "strategy")) -> list
             row["FPR"] = _rate(sum(o["fp_session"] for o in ben), len(ben))
             row["FalseAlarm"] = _rate(sum(o["false_alarm"] for o in ben), len(ben))
             row["StepUp_per100"] = 100 * mean([o["step_ups"] for o in ben])
+            row["MFA_per100"] = 100 * mean([o["step_ups"] + o["login_mfa"] for o in ben])
             row["RiskStepUp_per100"] = 100 * mean([o["risk_step_ups"] for o in ben])
         rows.append(row)
     return rows

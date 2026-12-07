@@ -1,0 +1,22 @@
+id: A8
+name: Low-and-slow exfiltration by malware on the victim's own managed device (known limitation)
+label: attack
+maps_to: [DC-5]
+description: >
+  Hard case kept on purpose. The malware runs inside the user's session on the
+  real, compliant device (valid device key, same network, same user-agent) and
+  reads internal documents at a human pace. Nothing in the approved signal set
+  (no content inspection, no keyboard/mouse biometrics) separates it from the
+  user. Expected: not detected; reported as a limitation, not tuned away.
+params:
+  user: {choice: [alice, bob]}
+  n: {randint: [10, 30]}
+  every: {uniform: [30, 120]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: v, user: $user}
+  - request: {session: v, resource: internal, device: "dev-${user}-laptop", repeat: 3, every: 20}
+  - tick: 60
+  - attack_start: {session: v}
+  - request: {session: v, resource: internal, device: "dev-${user}-laptop", actor: attacker, objective: true,
+              repeat: $n, every: $every}

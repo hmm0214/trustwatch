@@ -73,6 +73,8 @@ class RunResult:
     records: list = field(default_factory=list)     # one per PEP decision
     actions: list = field(default_factory=list)     # proactive PA actions
     flags: list = field(default_factory=list)       # risk updates >= monitor band
+    evaluations: int = 0                            # risk-engine evaluations (cost, RQ3)
+    logins: list = field(default_factory=list)      # {t, actor, acr}: login-time MFA counts as friction
     error: str | None = None
 
     def to_dict(self) -> dict:
@@ -126,6 +128,7 @@ class Runner:
 
         for mid, msg in r.xrange(keys.RISK_UPDATES, min=f"({self._ru_last}"):
             self._ru_last = mid
+            self.res.evaluations += 1
             score = float(msg["score"])
             if score >= self.thr["monitor"] or msg.get("override"):
                 self.res.flags.append({"t": float(msg["ts"]), "sid": msg["sid"], "score": score,
@@ -199,6 +202,7 @@ class Runner:
                          objective=bool(a.get("objective", actor == "attacker")))
             return
         self.sessions[a["as"]] = SimSession(a["as"], self.lab.login(a["user"], acr=acr), actor, mfa)
+        self.res.logins.append({"t": self.lab.clock(), "actor": actor, "acr": acr})
 
     def _op_step_up(self, a):
         s = self.sessions[a["session"]].sess

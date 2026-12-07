@@ -1,0 +1,12 @@
+id: B9
+name: User mistypes the password one to three times, then logs in and works
+label: benign
+params:
+  user: {choice: [alice, bob, carol]}
+  typos: {randint: [1, 3]}
+  n: {randint: [3, 8]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login_failures: {user: $user, n: $typos, every: 4}
+  - login: {as: s, user: $user}
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", repeat: $n, every: 15}

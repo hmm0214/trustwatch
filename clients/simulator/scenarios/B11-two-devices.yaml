@@ -1,0 +1,17 @@
+id: B11
+name: Same user active on two enrolled devices in two separate sessions
+label: benign
+params:
+  n: {randint: [3, 8]}
+steps:
+  - agent: {device: dev-alice-laptop}
+  - agent: {device: dev-alice-new}
+  - login: {as: s1, user: alice}
+  - login: {as: s2, user: alice}
+  - repeat:
+      times: $n
+      steps:
+        - request: {session: s1, resource: internal, device: dev-alice-laptop}
+        - tick: 5
+        - request: {session: s2, resource: internal, zone: REMOTE, device: dev-alice-new}
+        - tick: 5

@@ -1,0 +1,10 @@
+id: B10
+name: Business trip - managed laptop on untrusted hotel Wi-Fi, internal and sensitive work
+label: benign
+params:
+  n: {randint: [3, 8]}
+steps:
+  - agent: {device: dev-bob-laptop}
+  - login: {as: s, user: bob}
+  - request: {session: s, resource: internal, zone: UNTRUSTED, device: dev-bob-laptop, repeat: $n, every: 20}
+  - request: {session: s, resource: sensitive, zone: UNTRUSTED, device: dev-bob-laptop, repeat: 2, every: 30}
