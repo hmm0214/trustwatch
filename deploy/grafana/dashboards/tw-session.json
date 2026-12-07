@@ -1,0 +1,241 @@
+{
+ "uid": "tw-session",
+ "title": "TrustWatch \u2014 session timeline (explainability)",
+ "tags": [
+  "trustwatch"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "refresh": "10s",
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "Risk R_t of the session (risk-engine evaluations) and per-request R_eff",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "tw-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 9
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10,
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "tw-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT ts AS time, score AS \"R_t\" FROM risk_updates WHERE sid = '$sid' AND $__timeFilter(ts) ORDER BY ts"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "tw-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT ts AS time, r_eff AS \"R_eff (request)\" FROM decisions WHERE sid = '$sid' AND r_eff IS NOT NULL AND $__timeFilter(ts) ORDER BY ts"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "type": "table",
+   "title": "Decisions of the session (why each request was allowed, challenged or refused)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "tw-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 9,
+    "w": 24,
+    "h": 11
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "tw-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT ts, username, ip, resource, decision, http_status, array_to_string(reasons, ', ') AS reasons, risk_score AS r_t, r_eff, risk_source, device_status, array_to_string(pip_events, ', ') AS pip_events, enforced, risk_explanation, total_ms FROM decisions WHERE sid = '$sid' AND $__timeFilter(ts) ORDER BY ts DESC LIMIT 500"
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  },
+  {
+   "id": 14,
+   "type": "table",
+   "title": "Enforcement (Policy Administrator)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "tw-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "tw-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT ts, action, source, reason FROM enforcement WHERE sid = '$sid' ORDER BY ts"
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  },
+  {
+   "id": 15,
+   "type": "table",
+   "title": "PIP events of the session",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "tw-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 20,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "tw-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT ts, type, detail FROM pip_events WHERE sid = '$sid' AND $__timeFilter(ts) ORDER BY ts DESC LIMIT 200"
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  },
+  {
+   "id": 16,
+   "type": "table",
+   "title": "Sessions with non-ALLOW decisions (pick one above)",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "tw-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 27,
+    "w": 24,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "tw-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT sid, username, min(ts) AS first_seen, max(ts) AS last_seen, count(*) AS requests, count(*) FILTER (WHERE decision NOT IN ('ALLOW','MONITOR')) AS refused, max(risk_score) AS max_r_t, string_agg(DISTINCT decision, ',') AS decisions FROM decisions WHERE sid IS NOT NULL AND $__timeFilter(ts) GROUP BY sid, username ORDER BY refused DESC, last_seen DESC LIMIT 50"
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "sid",
+    "label": "Session (sid)",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "tw-pg"
+    },
+    "refresh": 2,
+    "query": "SELECT sid FROM decisions WHERE sid IS NOT NULL AND $__timeFilter(ts) GROUP BY sid ORDER BY max(ts) DESC LIMIT 200",
+    "definition": "recent sessions",
+    "current": {},
+    "includeAll": false,
+    "multi": false,
+    "sort": 0
+   }
+  ]
+ },
+ "editable": true
+}

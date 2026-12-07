@@ -139,6 +139,48 @@ services:
       net_remote: {aliases: [app.tw.lab], ipv4_address: 172.16.0.10}
       net_untrusted: {aliases: [app.tw.lab], ipv4_address: 192.168.50.10}
 
+  # ---- audit (always on, off the request path) -------------------------------
+  audit-collector:
+    build: ./services/audit-collector
+    environment:
+      TW_PG_DSN: postgresql://keycloak:${PG_PASSWORD}@postgres:5432/keycloak
+      TW_PG_AUDIT_DB: trustwatch
+      TW_REDIS_URL: redis://redis:6379/0
+      TW_LOG_DIR: /var/log/trustwatch
+    volumes: ["logs:/var/log/trustwatch:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [internal]
+
+  # ---- observability (make obs) ---------------------------------------------
+  prometheus:
+    image: prom/prometheus:${PROMETHEUS_VERSION:-v3.1.0}
+    profiles: [obs]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    networks: [internal]
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-11.4.0}
+    profiles: [obs]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD:-tw-lab-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/tw-overview.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      PG_PASSWORD: ${PG_PASSWORD}
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports: ["3000:3000"]
+    depends_on: [prometheus, audit-collector]
+    networks: [internal, mgmt]
+
   # Test/experiment runner (not started by `up`; use `make test`)
   tester:
     build:
@@ -159,10 +201,13 @@ services:
 volumes:
   pgdata:
   logs:
+  promdata:
+  grafanadata:
 
 networks:
   internal:
     internal: true
+  mgmt:               # operator access (Grafana) only; no client traffic
   net_trusted:        # zone TRUSTED_LAB
     ipam: {config: [{subnet: 10.10.0.0/16}]}
   net_remote:         # zone REMOTE

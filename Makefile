@@ -1,6 +1,6 @@
 DC := docker compose
 
-.PHONY: env up down reset ps logs test opa-test unit audit
+.PHONY: env up down reset ps logs test opa-test unit audit obs obs-down psql
 
 env:
 	@test -f .env || cp .env.example .env
@@ -9,7 +9,7 @@ up: env
 	$(DC) up -d --build --wait
 
 down:
-	$(DC) down
+	$(DC) --profile obs down
 
 reset: env          ## wipe all state (DB, logs) and rebuild from scratch
 	$(DC) down -v --remove-orphans
@@ -32,3 +32,12 @@ test: env opa-test
 
 audit:              ## tail the decision audit (ADS) and PEP access log
 	$(DC) exec pep tail -f /var/log/trustwatch/ads-decisions.jsonl /var/log/trustwatch/pep-access.jsonl
+
+obs: env            ## Prometheus + Grafana (http://<vm>:3000, admin / GF_ADMIN_PASSWORD)
+	$(DC) --profile obs up -d --wait prometheus grafana
+
+obs-down:
+	$(DC) --profile obs stop prometheus grafana
+
+psql:               ## SQL shell on the audit database
+	$(DC) exec postgres psql -U keycloak -d trustwatch

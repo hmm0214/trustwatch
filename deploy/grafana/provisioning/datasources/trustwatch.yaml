@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: tw-prom
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+  - name: TrustWatch audit
+    uid: tw-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: postgres:5432
+    user: keycloak
+    jsonData: {database: trustwatch, sslmode: disable, postgresVersion: 1600}
+    secureJsonData: {password: "${PG_PASSWORD}"}
