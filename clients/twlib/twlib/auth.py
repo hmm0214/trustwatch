@@ -42,6 +42,7 @@ class Tokens:
     id_token: str | None
     expires_at: float
     raw: dict = field(repr=False, default_factory=dict)
+    otp_asked: bool = False
 
 
 def totp_now(user: LabUser) -> str:
@@ -86,16 +87,29 @@ def login(user: LabUser, *, password: str | None = None, acr: str | None = DEFAU
         if max_age is not None:
             params["max_age"] = str(max_age)
 
-        r = c.get(f"{ISSUER}/protocol/openid-connect/auth", params=params, follow_redirects=True)
-        r.raise_for_status()
-        r = c.post(_form_action(r.text), data={"username": user.username,
-                                                "password": password or user.password},
-                   follow_redirects=False)
-
-        # OTP step: asked by the tw-browser-loa flow only when LoA2 (acr gold) is requested
-        if r.status_code == 200 and "kc-otp-login-form" in r.text:
-            r = c.post(_form_action(r.text), data={"otp": totp_now(user)}, follow_redirects=False)
-
+        # follow Keycloak's pages: password form (LoA1), OTP form (LoA2), or straight
+        # back to the redirect URI (SSO cookie already satisfies the requested level)
+        r = c.get(f"{ISSUER}/protocol/openid-connect/auth", params=params, follow_redirects=False)
+        otp_asked = password_asked = False
+        for _ in range(6):
+            if r.status_code in (302, 303):
+                loc = urljoin(str(r.url), r.headers["location"])
+                if loc.startswith(REDIRECT_URI):
+                    break
+                r = c.get(loc, follow_redirects=False)
+                continue
+            if r.status_code != 200:
+                raise LoginError(f"login failed for {user.username} (HTTP {r.status_code})")
+            if "kc-otp-login-form" in r.text:
+                otp_asked = True
+                r = c.post(_form_action(r.text), data={"otp": totp_now(user)}, follow_redirects=False)
+            elif "kc-form-login" in r.text and not password_asked:
+                password_asked = True
+                r = c.post(_form_action(r.text), data={"username": user.username,
+                                                        "password": password or user.password},
+                           follow_redirects=False)
+            else:
+                raise LoginError(f"login failed for {user.username} (unexpected page / rejected credentials)")
         if r.status_code not in (302, 303):
             raise LoginError(f"login failed for {user.username} (HTTP {r.status_code})")
         location = urljoin(str(r.url), r.headers["location"])
@@ -108,7 +122,7 @@ def login(user: LabUser, *, password: str | None = None, acr: str | None = DEFAU
         t.raise_for_status()
         body = t.json()
         return Tokens(body["access_token"], body.get("refresh_token"), body.get("id_token"),
-                      time.time() + body.get("expires_in", 300), body)
+                      time.time() + body.get("expires_in", 300), body, otp_asked)
     finally:
         if own:
             c.close()
