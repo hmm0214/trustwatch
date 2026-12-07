@@ -85,7 +85,9 @@ def load_all(directory: Path = SCENARIO_DIR, only: list[str] | None = None) -> l
     return out
 
 
-def sample_params(spec: dict, rng: random.Random) -> dict:
+def sample_params(spec: dict, rng: random.Random, fast: bool = False) -> dict:
+    """fast=True (live runs): durations and counts take their lower bound, so a live
+    pass stays short; choices are still drawn from the seed."""
     vals: dict[str, Any] = {}
     for name, v in spec.items():
         if isinstance(v, dict) and len(v) == 1:
@@ -93,9 +95,9 @@ def sample_params(spec: dict, rng: random.Random) -> dict:
             if kind == "choice":
                 vals[name] = rng.choice(arg)
             elif kind == "uniform":
-                vals[name] = round(rng.uniform(*arg), 3)
+                vals[name] = arg[0] if fast else round(rng.uniform(*arg), 3)
             elif kind == "randint":
-                vals[name] = rng.randint(*arg)
+                vals[name] = arg[0] if fast else rng.randint(*arg)
             elif kind == "map":          # {map: [other_param, {value: result, ...}]}
                 src, table = arg
                 vals[name] = table[vals[src]]
@@ -120,8 +122,8 @@ def substitute(obj, vals: dict):
     return obj
 
 
-def instantiate(sc: Scenario, seed: int) -> tuple[dict, list]:
+def instantiate(sc: Scenario, seed: int, fast: bool = False) -> tuple[dict, list]:
     """Concrete (params, steps) for one run."""
     rng = random.Random(f"{sc.id}:{seed}")
-    params = sample_params(sc.params, rng)
+    params = sample_params(sc.params, rng, fast)
     return params, substitute(sc.steps, params)

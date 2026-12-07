@@ -207,10 +207,23 @@ services:
       TW_APP_URL: http://app.tw.lab
       TW_ISSUER: http://kc.tw.lab:8080/realms/trustwatch
       TW_DEVICES: /work/deploy/devices.json
+      TW_REEVAL: ${TW_REEVAL:-S5}
     networks:   # one address per zone; twlib.net binds the source IP to pick the zone
       net_trusted: {ipv4_address: 10.10.0.100}
       net_remote: {ipv4_address: 172.16.0.100}
       net_untrusted: {ipv4_address: 192.168.50.100}
+
+  # Offline analysis next to the audit DB (internal network only, never on client networks)
+  analyst:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    profiles: [tools]
+    volumes: [".:/work"]
+    working_dir: /work
+    environment:
+      TW_PG_AUDIT_DSN: postgresql://keycloak:${PG_PASSWORD}@postgres:5432/trustwatch
+    networks: [internal]
 
 volumes:
   pgdata:
