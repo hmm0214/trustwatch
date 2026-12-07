@@ -7,6 +7,11 @@
 - **RQ2.** Kết quả nhạy thế nào với cách gộp điểm, làm mượt (α, đối xứng/bất đối xứng), ngưỡng và trọng số?
 - **RQ3.** Chiến lược tái đánh giá (S1–S5) ảnh hưởng thế nào tới thời gian phát hiện/thực thi và chi phí tính toán?
 
+### Giả thuyết (chốt cùng protocol; Chương 5 báo chấp nhận hay bác bỏ)
+- **H1 (RQ1):** Prevention@PEP của B cao hơn A (McNemar chính xác, α = 0,05), trong khi FPR gián đoạn của B không cao hơn A và số lần hỏi MFA/100 phiên của B không cao hơn A.
+- **H2 (RQ2):** cách gộp điểm và kiểu làm mượt ảnh hưởng tới kết quả nhiều hơn trọng số từng nhóm; cụ thể AUC (đường ROC theo ngưỡng s) của `weighted_max` cao hơn `weighted`.
+- **H3 (RQ3):** Prevention của S5 không thấp hơn S1 quá 5 điểm phần trăm, với số lần đánh giá/phút ít hơn ít nhất 30 %.
+
 ## 2. Hai mức thực nghiệm
 | Mức | Công cụ | Dùng cho | Thời gian |
 |---|---|---|---|
