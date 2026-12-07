@@ -19,13 +19,22 @@ reset_identity() {
   $DC exec -T redis sh -c 'redis-cli --scan --pattern "tw:user:*:loginfail" | xargs -r redis-cli del' >/dev/null
 }
 
-dirs=()
-for MODE in A B; do
+check_no_5xx() {   # a 5xx means the PEP could not ask the ADS: the run measured nothing
+  local n
+  n=$(grep -o '"status": 50[0-9]' "$1/runs.jsonl" 2>/dev/null | wc -l)
+  if [ "$n" -gt 0 ]; then echo "ABORT: $n requests got HTTP 5xx in $1 (PEP->ADS broken)"; exit 1; fi
+}
+
+dirs=(${EXTRA_DIRS:-})                                  # earlier valid mode dirs to join with
+for MODE in ${MODES:-A B}; do
   sed -i "s/^TW_MODE=.*/TW_MODE=${MODE}/" .env
   $DC up -d --wait ads risk-engine session-controller >/dev/null
   sleep 3                                               # let the poller do its start-up ingestion
   $DC exec -T redis redis-cli FLUSHDB >/dev/null        # fresh PIP state per mode
   $DC restart device-service >/dev/null && sleep 3     # re-seed device enrollment into Redis
+  # Recreating ads/device-service can change their IPs; nginx resolves upstream blocks only
+  # at start, so without this restart the PEP calls a stale IP and every request gets 500.
+  $DC restart pep >/dev/null && sleep 2
   out="experiments/runs/$(date +%Y%m%d-%H%M%S)-live-${MODE}"
   for seed in $(seq 0 $((SEEDS - 1))); do
     for SC in $SCENARIOS; do
@@ -33,6 +42,7 @@ for MODE in A B; do
       reset_identity
       $DC run --rm -T tester python experiments/twexp/live.py --mode "$MODE" --seeds 1 --first-seed "$seed" \
           --only "$SC" --skip --fast --out "$out" "$@"
+      check_no_5xx "$out"
     done
   done
   dirs+=("$out")
