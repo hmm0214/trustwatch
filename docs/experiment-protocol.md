@@ -1,0 +1,53 @@
+# Giao thức thực nghiệm (bản nháp, chốt trước ngày 24/01/2027)
+
+Đề cương yêu cầu chốt kịch bản, số lần lặp, mẫu số và mốc thời gian **trước** khi chạy chính thức. Bản này đang là **nháp**. Khi chốt, ghi commit hash vào mục 8. Từ thời điểm đó, mọi thay đổi về mô hình, policy hay kịch bản phải ghi thành "sai lệch so với protocol" trong luận văn.
+
+## 1. Câu hỏi nghiên cứu
+- **RQ1.** So với baseline "xác thực một lần + RBAC, tin tới khi hết hạn" (chế độ A), xác thực liên tục dựa trên rủi ro (chế độ B) có phát hiện và ngăn chặn tốt hơn các tấn công sau đăng nhập không, và đánh đổi bằng bao nhiêu gián đoạn/friction cho người dùng hợp lệ?
+- **RQ2.** Kết quả nhạy thế nào với cách gộp điểm, làm mượt (α, đối xứng/bất đối xứng), ngưỡng và trọng số?
+- **RQ3.** Chiến lược tái đánh giá (S1–S5) ảnh hưởng thế nào tới thời gian phát hiện/thực thi và chi phí tính toán?
+
+## 2. Hai mức thực nghiệm
+| Mức | Công cụ | Dùng cho | Thời gian |
+|---|---|---|---|
+| Logic | `experiments/run_e2.py`, `run_e3.py`: pipeline ADS thật + risk-engine + OPA thật + logic PA, fakeredis, đồng hồ giả | E2 nhiều seed, E3 sweep (tất định, nhanh) | giây mô phỏng |
+| Live | `scripts/live-e2.sh`: Keycloak, PEP Nginx, ADS, OPA, Redis, PA, agent thiết bị thật; IP nguồn theo vùng | Kiểm chứng E2 mức logic; đo độ trễ và MTTE thật | giây thực |
+
+Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml`). Số liệu của hai mức được báo cáo riêng, không gộp.
+
+## 3. Kịch bản
+- **Tấn công (9):** A1 brute-force rồi đăng nhập (ĐC-1); A2 token bị đánh cắp dùng từ thiết bị/mạng khác (ĐC-2); A3 replay đồng thời (ĐC-3); A4 chiếm phiên giữa chừng + quét đường dẫn (ĐC-2); A5 posture xấu đi giữa phiên (ĐC-4); A5b agent bị tắt (ĐC-4); A6 mã độc quét và cào dữ liệu ở tốc độ máy (ĐC-5); A7 vào admin từ thiết bị cá nhân không quản lý (ĐC-5); A8 rút dữ liệu chậm từ chính thiết bị hợp lệ (**giới hạn đã biết, giữ nguyên**).
+- **Hợp lệ (11):** B1 đổi mạng; B2 trình duyệt cập nhật; B3 mất heartbeat ngắn; B4 tốc độ cao hợp lệ; B5 thiết bị mới enroll; B6 phiên dài nhiều giờ; B7 làm việc từ xa cần MFA; B8 duyệt web bình thường; B9 gõ sai mật khẩu 1–3 lần; B10 Wi-Fi khách sạn; B11 hai thiết bị, hai phiên song song.
+- **Tham số ngẫu nhiên** sinh từ `(scenario_id, seed)`, nên cùng seed cho cùng tham số ở mọi chế độ và cấu hình. Đây là thiết kế **ghép cặp**.
+
+## 4. Chỉ số (định nghĩa trong `experiments/twexp/metrics.py`)
+- **Phát hiện (ADR):** sau `attack_start`, có bằng chứng hệ thống đã nhận ra phiên bị tấn công: R_t ≥ ngưỡng monitor (hoặc override), quyết định khác ALLOW vì lý do rủi ro/thiết bị/phiên, hành động PA, hoặc MFA thất bại lúc đăng nhập. Các từ chối thuần RBAC/LoA không tính là phát hiện.
+- **Ngăn chặn (Prevention@PEP):** **mọi** request mục tiêu (`objective: true`) của kẻ tấn công đều bị PEP từ chối. Một dòng log REVOKE không đủ; phải có request bị chặn.
+- **MTTD / MTTE:** từ `attack_start` tới lần phát hiện đầu tiên / lần thực thi đầu tiên (request mục tiêu bị chặn, hoặc REVOKE/RESTRICT được áp).
+- **Leakage:** số request mục tiêu được cho qua.
+- **FPR gián đoạn:** phiên hợp lệ có request bị từ chối sau khi đã hoàn thành step-up, hoặc bị REVOKE/RESTRICT.
+- **False alarm:** phiên hợp lệ có R_t ≥ ngưỡng monitor tại bất kỳ thời điểm nào.
+- **Friction:** số lần hỏi MFA trên 100 phiên hợp lệ, **gồm cả MFA lúc đăng nhập** (chế độ A luôn có). Tách riêng step-up do rủi ro (`risk:step_up_band`).
+- **Chi phí:** số lần đánh giá rủi ro trên mỗi phút phiên; ở mức live thêm độ trễ ADS p50/p95/p99 (từ audit) và CPU/RAM.
+
+## 5. Mẫu số và số lần lặp (đề xuất, chờ GVHD duyệt)
+- **E2 logic:** 30 seed mỗi kịch bản tấn công, 50 seed mỗi kịch bản hợp lệ, ở cả A và B (S5). Tổng 270 lần chạy tấn công và 550 phiên hợp lệ mỗi chế độ.
+- **E2 live:** 5 seed mỗi kịch bản (bỏ B6 vì quá dài; B6 chỉ chạy ở mức logic), `--fast`.
+- **E3 sweep:** cách gộp {weighted, weighted_max} × làm mượt {đối xứng, bất đối xứng} × α {0,2; 0,4; 0,6; 0,8} × mức ngưỡng s {40, 45, 50, 55, 60}, cộng 4 bộ trọng số (thay từng bộ một), 10 seed.
+- **E3 strategies:** S1–S5 × 20 kịch bản × 20 seed (logic). Ở mức live, đo MTTE và độ trễ cho S1, S4, S5.
+- **E4 (thiếu dữ liệu):** B3, A5b với độ dài mất heartbeat 10–180 s (sweep tham số `silence`/`gap`).
+
+## 6. Thống kê
+- Tỉ lệ: khoảng tin cậy Wilson 95 %.
+- A so với B: McNemar chính xác trên các cặp cùng (kịch bản, seed); kèm Fisher chính xác cho bảng gộp.
+- Thời gian: trung vị kèm CI 95 % bằng percentile bootstrap (2000 lần lấy mẫu, seed cố định).
+- Không chọn cấu hình "tốt nhất" rồi báo cáo kết quả trên chính tập đã dùng để chọn. Cấu hình mặc định được cố định trước. Sweep chỉ dùng để mô tả độ nhạy và mặt Pareto.
+
+## 7. Mối đe doạ tới tính hợp lệ (ghi trong luận văn)
+- **Tính vòng tròn:** kịch bản và mô hình do cùng một người thiết kế. Giảm bằng cách giữ kịch bản khó (A8), kịch bản hợp lệ "ồn" (B9–B11), và chốt protocol trước khi chạy chính thức.
+- **Mô phỏng ≠ thực tế:** người dùng và kẻ tấn công là script; vùng mạng là mạng Docker; agent tự báo posture.
+- **Một máy:** độ trễ đo trên một VM; không đại diện cho triển khai phân tán.
+
+## 8. Chốt
+- [ ] GVHD duyệt mục 5–6.
+- [ ] Commit hash chốt: `________`, ngày `__/__/2027`.
