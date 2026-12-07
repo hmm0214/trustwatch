@@ -1,0 +1,16 @@
+id: B3
+name: Short loss of device heartbeats (sleep, VPN reconnect), then recovery
+label: benign
+params:
+  user: {choice: [alice, bob]}
+  gap: {uniform: [12, 45]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: s, user: $user}
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", repeat: 2, every: 5}
+  - agent_stop: {device: "dev-${user}-laptop"}
+  - tick: $gap
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop"}
+  - agent: {device: "dev-${user}-laptop"}
+  - tick: 5
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", repeat: 2, every: 5}

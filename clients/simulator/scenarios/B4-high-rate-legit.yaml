@@ -1,0 +1,11 @@
+id: B4
+name: Legitimate high request rate (dashboard polling, quick navigation)
+label: benign
+params:
+  user: {choice: [alice, bob, carol]}
+  n: {randint: [10, 20]}
+  step: {uniform: [0.5, 1.5]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: s, user: $user}
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", repeat: $n, every: $step}

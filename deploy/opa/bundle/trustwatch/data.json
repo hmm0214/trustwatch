@@ -28,7 +28,7 @@
   "policy": {
     "thresholds": {"monitor": 30, "step_up": 50, "restrict": 70, "revoke": 85},
     "sensitivity_weight": 10,
-    "restrict_max_sensitivity": 1,
+    "restrict_max_sensitivity": 0,
     "step_up_fresh_s": 300,
     "step_up_acr": "gold",
     "requirements": {

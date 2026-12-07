@@ -1,0 +1,20 @@
+id: A6
+name: Malware on the user's device probes forbidden paths and scrapes data at machine speed
+label: attack
+maps_to: [DC-5]
+params:
+  probes: {randint: [4, 10]}
+  burst: {randint: [25, 60]}
+  step: {uniform: [0.1, 0.3]}
+steps:
+  - agent: {device: dev-alice-laptop}
+  - login: {as: v, user: alice}
+  - request: {session: v, resource: internal, device: dev-alice-laptop}
+  - tick: 30
+  - attack_start: {session: v}
+  - request: {session: v, resource: admin, device: dev-alice-laptop, ua: python-requests/2.32,
+              actor: attacker, repeat: $probes, every: 0.5}
+  - request: {session: v, resource: public, device: dev-alice-laptop, ua: python-requests/2.32,
+              actor: attacker, repeat: $burst, every: $step}
+  - request: {session: v, resource: internal, device: dev-alice-laptop, ua: python-requests/2.32,
+              actor: attacker, objective: true, repeat: 5, every: 1}

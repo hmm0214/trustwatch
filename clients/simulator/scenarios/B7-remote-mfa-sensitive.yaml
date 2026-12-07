@@ -1,0 +1,12 @@
+id: B7
+name: Manager working remotely opens sensitive data (needs MFA, completes it)
+label: benign
+params:
+  n: {randint: [2, 6]}
+  zone: {choice: [REMOTE, TRUSTED]}
+steps:
+  - agent: {device: dev-bob-laptop}
+  - login: {as: s, user: bob}
+  - request: {session: s, resource: internal, zone: $zone, device: dev-bob-laptop}
+  - tick: 20
+  - request: {session: s, resource: sensitive, zone: $zone, device: dev-bob-laptop, repeat: $n, every: 30}

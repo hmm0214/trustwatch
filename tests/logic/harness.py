@@ -58,7 +58,7 @@ def find_opa() -> str:
     exe = os.getenv("TW_OPA_BIN") or shutil.which("opa")
     if not exe:
         raise RuntimeError("set TW_OPA_BIN to an OPA binary")
-    return exe
+    return os.path.abspath(exe)      # Popen runs with cwd=ROOT; a relative exe path would not resolve
 
 
 class OpaServer:

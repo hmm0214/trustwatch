@@ -1,0 +1,14 @@
+id: B1
+name: Laptop moves from office Wi-Fi to home/remote network, same device
+label: benign
+params:
+  user: {choice: [alice, bob, carol]}
+  before: {randint: [2, 6]}
+  after: {randint: [2, 6]}
+  gap: {uniform: [5, 120]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: s, user: $user}
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", repeat: $before, every: 5}
+  - tick: $gap
+  - request: {session: s, resource: internal, zone: REMOTE, device: "dev-${user}-laptop", repeat: $after, every: 5}

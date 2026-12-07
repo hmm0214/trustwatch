@@ -1,0 +1,20 @@
+id: B8
+name: Normal browsing mix across public, internal and role-appropriate resources
+label: benign
+params:
+  user: {choice: [alice, bob, carol]}
+  top: {map: [user, {alice: internal, bob: sensitive, carol: admin}]}
+  rounds: {randint: [3, 8]}
+  think: {uniform: [5, 60]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: s, user: $user}
+  - repeat:
+      times: $rounds
+      steps:
+        - request: {session: s, resource: public, device: "dev-${user}-laptop"}
+        - tick: $think
+        - request: {session: s, resource: internal, device: "dev-${user}-laptop"}
+        - tick: $think
+        - request: {session: s, resource: $top, device: "dev-${user}-laptop"}
+        - tick: $think

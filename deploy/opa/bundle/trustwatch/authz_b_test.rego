@@ -77,17 +77,40 @@ test_high_eff_risk_denies_request_only if {
 }
 
 test_restrict_band_limits_session if {
-	low := authz.result with input as b(bob, "internal", risk(75), good_device, ok_sess)
+	low := authz.result with input as b(bob, "public", risk(75), good_device, ok_sess)
 	low.decision == "RESTRICT"
 	low.allow == true
 	low.session_action == "restrict"
-	high := authz.result with input as b(bob, "sensitive", risk(75), good_device, ok_sess)
-	high.allow == false
+	mid := authz.result with input as b(bob, "internal", risk(75), good_device, ok_sess)
+	mid.decision == "STEP_UP"
+	mid.allow == false
+	mid.session_action == "restrict"
 }
 
 test_restricted_flag_persists_after_risk_drops if {
-	r := authz.result with input as b(bob, "sensitive", risk(10), good_device, {"revoked": false, "restricted_max": 1})
+	r := authz.result with input as b(bob, "internal", risk(10), good_device, {"revoked": false, "restricted_max": 0})
+	r.decision == "STEP_UP"
+	r.allow == false
+	r.reasons == ["risk:session_restricted"]
+}
+
+fresh_bob := object.union(bob, {"auth_age_s": 30})
+
+test_fresh_bound_step_up_lifts_restriction if {
+	r := authz.result with input as b(fresh_bob, "sensitive", risk(10), good_device, {"revoked": false, "restricted_max": 0})
 	r.decision == "RESTRICT"
+	r.allow == true
+}
+
+test_step_up_does_not_lift_restriction_when_binding_broken if {
+	inp := object.union(b(fresh_bob, "internal", risk(10), good_device, {"revoked": false, "restricted_max": 0}),
+		{"risk": {"score": 10, "override": null, "binding_broken": true}})
+	r := authz.result with input as inp
+	r.decision == "STEP_UP"
+}
+
+test_step_up_does_not_override_risk_denial_when_restricted if {
+	r := authz.result with input as b(fresh_bob, "sensitive", risk(75), good_device, ok_sess)
 	r.allow == false
 }
 

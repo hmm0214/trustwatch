@@ -1,0 +1,18 @@
+id: A5b
+name: Device agent killed (heartbeats stop), session keeps reaching sensitive data
+label: attack
+maps_to: [DC-4]
+params:
+  delay: {uniform: [20, 300]}
+  silence: {uniform: [70, 180]}
+  n: {randint: [3, 6]}
+steps:
+  - agent: {device: dev-bob-laptop}
+  - login: {as: v, user: bob}
+  - request: {session: v, resource: sensitive, device: dev-bob-laptop}
+  - tick: $delay
+  - attack_start: {session: v}
+  - agent_stop: {device: dev-bob-laptop}
+  - tick: $silence
+  - request: {session: v, resource: sensitive, device: dev-bob-laptop, actor: attacker, objective: true,
+              repeat: $n, every: 5}

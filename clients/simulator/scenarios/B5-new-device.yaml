@@ -1,0 +1,7 @@
+id: B5
+name: First session on a newly enrolled managed device
+label: benign
+steps:
+  - agent: {device: dev-alice-new}
+  - login: {as: s, user: alice}
+  - request: {session: s, resource: internal, device: dev-alice-new, repeat: 4, every: 20}

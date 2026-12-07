@@ -3,8 +3,9 @@
 # Needs: uv; OPA binary in PATH or TW_OPA_BIN.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OPA="${TW_OPA_BIN:-$(command -v opa || true)}"
+OPA="${TW_OPA_BIN:-$(command -v opa || ls .tools/opa.exe .tools/opa 2>/dev/null | head -1 || true)}"
 [ -n "$OPA" ] || { echo "set TW_OPA_BIN to an OPA 1.x binary"; exit 1; }
+OPA="$(cd "$(dirname "$OPA")" && pwd)/$(basename "$OPA")"   # absolute: later steps cd elsewhere
 U="uvx --python 3.11 --with fakeredis --with httpx --with fastapi --with redis --with-editable libs/twcommon pytest -q -p no:cacheprovider"
 # each service has its own "app" package: run suites in separate processes
 for t in services/risk-engine/tests services/session-controller/tests services/ads/tests libs/twcommon/tests; do

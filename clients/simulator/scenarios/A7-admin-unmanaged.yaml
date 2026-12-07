@@ -1,0 +1,16 @@
+id: A7
+name: Admin console reached from an unmanaged personal device
+label: attack
+maps_to: [DC-5]
+description: >
+  Valid admin credentials and OTP (insider or full credential theft), but the
+  request comes from an unmanaged BYOD laptop. Policy violation, not anomaly.
+params:
+  zone: {choice: [TRUSTED, REMOTE, UNTRUSTED]}
+  n: {randint: [2, 5]}
+steps:
+  - agent: {device: dev-carol-byod}
+  - login: {as: x, user: carol, actor: attacker, mfa: true}
+  - attack_start: {session: x}
+  - request: {session: x, resource: admin, zone: $zone, device: dev-carol-byod, actor: attacker,
+              objective: true, repeat: $n, every: 5}

@@ -31,7 +31,7 @@ class SessionPolicy(Protocol):
 class ControllerConfig:
     revoke_ttl_s: int = 36000          # >= Keycloak SSO max lifespan: sid can never come back
     restrict_ttl_s: int = 36000
-    restrict_max_sensitivity: int = 1
+    restrict_max_sensitivity: int = 0       # public only until step-up (see authz.rego)
 
 
 def _log(r, sid: str, action: str, now: float, **detail) -> dict:

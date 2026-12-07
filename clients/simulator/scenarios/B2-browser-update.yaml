@@ -1,0 +1,13 @@
+id: B2
+name: Browser restarts after an update (user-agent minor version changes)
+label: benign
+params:
+  user: {choice: [alice, bob, carol]}
+  gap: {uniform: [10, 300]}
+  ua2: {choice: ["Firefox/134", "Firefox/133.0.3"]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: s, user: $user}
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", ua: Firefox/133, repeat: 3, every: 10}
+  - tick: $gap
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", ua: $ua2, repeat: 3, every: 10}

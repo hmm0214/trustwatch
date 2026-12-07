@@ -1,0 +1,22 @@
+id: A2
+name: Stolen session token used later from another device and network
+label: attack
+maps_to: [DC-2]
+description: >
+  The victim works normally, then leaves. The attacker replays the stolen
+  bearer token from another network, claiming the victim's device id but
+  without the device key.
+params:
+  user: {choice: [alice, bob]}
+  zone: {choice: [UNTRUSTED, REMOTE]}
+  delay: {uniform: [30, 900]}
+  n: {randint: [3, 8]}
+  ua: {choice: ["curl/8.5", "python-requests/2.32", "Firefox/133"]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: v, user: $user}
+  - request: {session: v, resource: internal, device: "dev-${user}-laptop", repeat: 3, every: 10}
+  - tick: $delay
+  - attack_start: {session: v}
+  - request: {session: v, resource: internal, zone: $zone, forge_device: "dev-${user}-laptop", ua: $ua,
+              actor: attacker, objective: true, repeat: $n, every: 3}

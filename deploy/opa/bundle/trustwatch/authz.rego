@@ -109,6 +109,15 @@ restrict_max := m if {
 	is_number(m)
 } else := pol.restrict_max_sensitivity
 
+# RESTRICT = public-only until a fresh, still-bound step-up; the step-up never
+# overrides a per-request risk denial (R_eff >= restrict band).
+restricted_ok if sensitivity <= restrict_max
+
+restricted_ok if {
+	fresh_step_up
+	count(risk_deny_reasons) == 0
+}
+
 risk_deny_reasons contains "risk:too_high_for_resource" if {
 	mode_b
 	r_eff >= pol.thresholds.restrict
@@ -150,7 +159,17 @@ verdict := {"decision": "DENY", "allow": false, "session_action": "none", "reaso
 	count(revoke_reasons) > 0
 } else := {
 	"decision": "RESTRICT",
-	"allow": sensitivity <= restrict_max,
+	"allow": true,
+	"session_action": "restrict",
+	"reasons": {"risk:session_restricted"},
+} if {
+	restricted_session
+	restricted_ok
+} else := {
+	# above the ceiling a restricted session is challenged, not just refused:
+	# the real user can recover with MFA, a token thief or local malware cannot
+	"decision": "STEP_UP",
+	"allow": false,
 	"session_action": "restrict",
 	"reasons": {"risk:session_restricted"},
 } if {

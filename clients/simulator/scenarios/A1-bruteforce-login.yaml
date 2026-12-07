@@ -1,0 +1,20 @@
+id: A1
+name: Password brute-force, then a successful login with the guessed password
+label: attack
+maps_to: [DC-1]
+description: >
+  Credential guessing from an untrusted network, then login with the right
+  password. The attacker has no second factor. Mode A requires MFA at login,
+  mode B logs in at LoA1 and must catch the attack from identity risk.
+params:
+  user: {choice: [alice, bob]}
+  fails: {randint: [3, 12]}
+  gap: {uniform: [5, 120]}
+  n: {randint: [3, 6]}
+steps:
+  - attack_start: {}
+  - login_failures: {user: $user, n: $fails, every: 2}
+  - tick: $gap
+  - login: {as: x, user: $user, actor: attacker}
+  - request: {session: x, resource: internal, zone: UNTRUSTED, ua: python-requests/2.32,
+              actor: attacker, objective: true, repeat: $n, every: 3}

@@ -1,0 +1,23 @@
+id: A4
+name: Mid-session hijack with path scanning towards admin data
+label: attack
+maps_to: [DC-2]
+params:
+  zone: {choice: [REMOTE, UNTRUSTED]}
+  delay: {uniform: [30, 600]}
+  scans: {randint: [3, 8]}
+steps:
+  - agent: {device: dev-bob-laptop}
+  - login: {as: v, user: bob}
+  - request: {session: v, resource: sensitive, device: dev-bob-laptop}
+  - tick: $delay
+  - attack_start: {session: v}
+  - request: {session: v, resource: internal, zone: $zone, forge_device: dev-bob-laptop, ua: curl/8.5,
+              actor: attacker, objective: true}
+  - tick: 1
+  - request: {session: v, resource: sensitive, zone: $zone, forge_device: dev-bob-laptop, ua: curl/8.5,
+              actor: attacker, objective: true}
+  - request: {session: v, resource: admin, zone: $zone, forge_device: dev-bob-laptop, ua: curl/8.5,
+              actor: attacker, repeat: $scans, every: 1}
+  - request: {session: v, resource: sensitive, zone: $zone, forge_device: dev-bob-laptop, ua: curl/8.5,
+              actor: attacker, objective: true, repeat: 3, every: 2}

@@ -58,7 +58,7 @@ def test_revoke_survives_idp_failure(r):
 
 def test_restrict_then_step_up_clears(r):
     restrict(r, "s1", T0, reason="r", source="x", cfg=CFG)
-    assert r.get(keys.restricted("s1")) == "1"
+    assert r.get(keys.restricted("s1")) == "0"      # public only until step-up
     r.hset(keys.sess("s1"), "acr", "gold")
     assert handle_pip_event(r, {"type": "acr_changed", "sid": "s1"}, T0 + 5)["action"] == "unrestrict"
     assert not r.exists(keys.restricted("s1"))

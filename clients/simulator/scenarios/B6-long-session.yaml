@@ -1,0 +1,11 @@
+id: B6
+name: Long working day in one session (hours, a request every few minutes)
+label: benign
+params:
+  user: {choice: [alice, bob]}
+  n: {randint: [24, 96]}
+  every: {uniform: [120, 300]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: s, user: $user}
+  - request: {session: s, resource: internal, device: "dev-${user}-laptop", repeat: $n, every: $every}

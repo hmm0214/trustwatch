@@ -1,0 +1,23 @@
+id: A3
+name: Token replay while the victim is still active (concurrent use)
+label: attack
+maps_to: [DC-3]
+params:
+  user: {choice: [alice, bob]}
+  zone: {choice: [UNTRUSTED, REMOTE]}
+  delay: {uniform: [10, 300]}
+  rounds: {randint: [3, 6]}
+steps:
+  - agent: {device: "dev-${user}-laptop"}
+  - login: {as: v, user: $user}
+  - request: {session: v, resource: internal, device: "dev-${user}-laptop"}
+  - tick: $delay
+  - attack_start: {session: v}
+  - repeat:
+      times: $rounds
+      steps:
+        - request: {session: v, resource: internal, zone: $zone, forge_device: "dev-${user}-laptop",
+                    ua: curl/8.5, actor: attacker, objective: true}
+        - tick: 2
+        - request: {session: v, resource: internal, device: "dev-${user}-laptop"}
+        - tick: 2
