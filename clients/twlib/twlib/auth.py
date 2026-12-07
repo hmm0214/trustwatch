@@ -24,6 +24,8 @@ from .lab_users import LabUser
 ISSUER = os.getenv("TW_ISSUER", "http://kc.tw.lab:8080/realms/trustwatch")
 CLIENT_ID = os.getenv("TW_CLIENT_ID", "trustwatch-portal")
 REDIRECT_URI = os.getenv("TW_REDIRECT_URI", "http://app.tw.lab/callback")
+# mode A logs in at LoA2 (password + OTP) every time; mode B at LoA1 and steps up (ADR-1)
+DEFAULT_ACR = os.getenv("TW_LOGIN_ACR", "gold")
 
 _FORM_ACTION = re.compile(r'<form[^>]*id="(kc-form-login|kc-otp-login-form)"[^>]*action="([^"]+)"', re.S)
 _FORM_ACTION_ANY = re.compile(r'<form[^>]*action="([^"]+)"', re.S)
@@ -64,7 +66,7 @@ def _code_from(location: str) -> str:
     return q["code"][0]
 
 
-def login(user: LabUser, *, password: str | None = None, acr: str | None = None,
+def login(user: LabUser, *, password: str | None = None, acr: str | None = DEFAULT_ACR,
           max_age: int | None = None, client: httpx.Client | None = None,
           user_agent: str = "TrustWatch-Sim/1.0") -> Tokens:
     """Log in as `user`. Pass a wrong `password` to generate a LOGIN_ERROR event."""
@@ -90,7 +92,7 @@ def login(user: LabUser, *, password: str | None = None, acr: str | None = None,
                                                 "password": password or user.password},
                    follow_redirects=False)
 
-        # OTP step (users with an OTP credential are always asked by the browser flow)
+        # OTP step: asked by the tw-browser-loa flow only when LoA2 (acr gold) is requested
         if r.status_code == 200 and "kc-otp-login-form" in r.text:
             r = c.post(_form_action(r.text), data={"otp": totp_now(user)}, follow_redirects=False)
 
