@@ -201,9 +201,11 @@ services:
       context: .
       dockerfile: tests/Dockerfile
     profiles: [tools]
+    user: "${TW_UID:-1000}:${TW_GID:-1000}"     # files written to the repo stay owned by the VM user
     volumes: [".:/work"]
     working_dir: /work
     environment:
+      HOME: /tmp
       TW_APP_URL: http://app.tw.lab
       TW_ISSUER: http://kc.tw.lab:8080/realms/trustwatch
       TW_DEVICES: /work/deploy/devices.json
@@ -219,9 +221,11 @@ services:
       context: .
       dockerfile: tests/Dockerfile
     profiles: [tools]
+    user: "${TW_UID:-1000}:${TW_GID:-1000}"
     volumes: [".:/work"]
     working_dir: /work
     environment:
+      HOME: /tmp
       TW_PG_AUDIT_DSN: postgresql://keycloak:${PG_PASSWORD}@postgres:5432/trustwatch
     networks: [internal]
 
