@@ -21,7 +21,7 @@
 Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml`). Số liệu của hai mức được báo cáo riêng, không gộp.
 
 ## 3. Kịch bản
-- **Tấn công (9):** A1 brute-force rồi đăng nhập (ĐC-1); A2 token bị đánh cắp dùng từ thiết bị/mạng khác (ĐC-2); A3 replay đồng thời (ĐC-3); A4 chiếm phiên giữa chừng + quét đường dẫn (ĐC-2); A5 posture xấu đi giữa phiên (ĐC-4); A5b agent bị tắt (ĐC-4); A6 mã độc quét và cào dữ liệu ở tốc độ máy (ĐC-5); A7 vào admin từ thiết bị cá nhân không quản lý (ĐC-5); A8 rút dữ liệu chậm từ chính thiết bị hợp lệ (**giới hạn đã biết, giữ nguyên**).
+- **Tấn công (10):** A1 brute-force rồi đăng nhập (ĐC-1); A2 token bị đánh cắp dùng từ thiết bị/mạng khác (ĐC-2); A3 replay đồng thời (ĐC-3); A4 chiếm phiên giữa chừng + quét đường dẫn (ĐC-2); A5 posture xấu đi giữa phiên (ĐC-4); A5b agent bị tắt (ĐC-4); A6 mã độc quét và cào dữ liệu ở tốc độ máy (ĐC-5); A7 vào admin từ thiết bị cá nhân không quản lý (ĐC-5); A8 rút dữ liệu chậm từ chính thiết bị hợp lệ (**giới hạn đã biết, giữ nguyên**); A9 lộ mật khẩu (phishing), kẻ tấn công tự đăng nhập từ máy và mạng của mình, không có OTP (ĐC-1; thêm 09/12 để thử điểm yếu của ADR-1).
 - **Hợp lệ (11):** B1 đổi mạng; B2 trình duyệt cập nhật; B3 mất heartbeat ngắn; B4 tốc độ cao hợp lệ; B5 thiết bị mới enroll; B6 phiên dài nhiều giờ; B7 làm việc từ xa cần MFA; B8 duyệt web bình thường; B9 gõ sai mật khẩu 1–3 lần; B10 Wi-Fi khách sạn; B11 hai thiết bị, hai phiên song song.
 - **Tham số ngẫu nhiên** sinh từ `(scenario_id, seed)`, nên cùng seed cho cùng tham số ở mọi chế độ và cấu hình. Đây là thiết kế **ghép cặp**.
 
@@ -36,8 +36,8 @@ Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml
 - **Chi phí:** số lần đánh giá rủi ro trên mỗi phút phiên; ở mức live thêm độ trễ ADS p50/p95/p99 (từ audit) và CPU/RAM.
 
 ## 5. Mẫu số và số lần lặp
-- **E2 logic:** 30 seed mỗi kịch bản tấn công, 50 seed mỗi kịch bản hợp lệ, ở cả A và B (S5). Tổng 270 lần chạy tấn công và 550 phiên hợp lệ mỗi chế độ.
-- **E2 live:** 5 seed mỗi kịch bản (bỏ B6 vì quá dài; B6 chỉ chạy ở mức logic), `--fast`.
+- **E2 logic:** 30 seed mỗi kịch bản tấn công, 50 seed mỗi kịch bản hợp lệ, ở A, B và B+ (S5). Tổng 300 lần chạy tấn công và 550 phiên hợp lệ mỗi chế độ. **B+** = chính sách và tái đánh giá của B nhưng MFA ở mọi lần đăng nhập như A; so sánh chính cho RQ1 về an toàn là **A so với B+** (cùng chính sách MFA lúc đăng nhập), còn B so với B+ đo riêng tác động của ADR-1 lên trải nghiệm.
+- **E2 live:** 5 seed mỗi kịch bản và mỗi chế độ A, B, B+ (bỏ B6 vì quá dài; B6 chỉ chạy ở mức logic), `--fast`.
 - **E3 sweep:** cách gộp {weighted, weighted_max} × làm mượt {đối xứng, bất đối xứng} × α {0,2; 0,4; 0,6; 0,8} × mức ngưỡng s {40, 45, 50, 55, 60}, cộng 4 bộ trọng số (thay từng bộ một), 10 seed.
 - **E3 strategies:** S1–S5 × 20 kịch bản × 20 seed (logic). Ở mức live, đo MTTE và độ trễ cho S1, S4, S5.
 - **E4 (thiếu dữ liệu):** B3, A5b với độ dài mất heartbeat 10–180 s (sweep tham số `silence`/`gap`).
