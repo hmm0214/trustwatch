@@ -1,0 +1,33 @@
+{
+  "args": {
+    "attack_seeds": 30,
+    "benign_seeds": 50,
+    "strategy": "S5",
+    "only": null,
+    "workers": 6,
+    "traces": false
+  },
+  "commit": "64bbe76",
+  "scenarios": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A5b",
+    "A6",
+    "A7",
+    "A8",
+    "B1",
+    "B10",
+    "B11",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7",
+    "B8",
+    "B9"
+  ]
+}
