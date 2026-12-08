@@ -16,13 +16,13 @@ R_g = min(100, Σ điểm các luật đã bật trong nhóm g)
 | T – Temporal | `auth_age_1h` 10 · `auth_age_8h` 40 · `session_age_10h` 30 · `off_hours` 20 (mặc định tắt) |
 
 ## 2. Gộp điểm (RQ2)
-- **weighted** (đề cương của GVHD): R_raw = Σ w_g · R_g, với w mặc định I 0,20 · D 0,25 · S 0,30 · N 0,15 · T 0,10.
+- **weighted** (theo đề cương): R_raw = Σ w_g · R_g, với w mặc định I 0,20 · D 0,25 · S 0,30 · N 0,15 · T 0,10.
 - **weighted_max** (mặc định hiện tại): R_raw = min(100, max(Σ w_g · R_g, β · max_g R_g)), β = 0,8.
 
 **Lý do (phát hiện thiết kế 1):** với tổng có trọng số thuần, một nhóm đạt 100 chỉ đóng góp 20–30 điểm. Tấn công chỉ để lại bằng chứng mạnh trong **một** nhóm (ví dụ A2: thiết bị không chứng minh được sở hữu khoá) vì thế chỉ đạt MONITOR. Thành phần β · max giữ lại bằng chứng mạnh của một nhóm mà không làm phồng các tín hiệu yếu rải rác. E3 so sánh hai cách gộp này trên cùng seed.
 
 ## 3. Làm mượt theo thời gian
-- **symmetric** (công thức EWMA của GVHD): R_t = α · R_raw + (1 − α) · R_{t−1}, α = 0,6.
+- **symmetric** (công thức EWMA theo đề cương): R_t = α · R_raw + (1 − α) · R_{t−1}, α = 0,6.
 - **asymmetric** (mặc định): nếu R_raw ≥ R_{t−1} thì R_t = R_raw (tăng ngay); ngược lại dùng EWMA (giảm từ từ).
 
 **Lý do (phát hiện thiết kế 2):** EWMA đối xứng kéo bước nhảy của A2 từ 48 xuống 28,8, tức là dưới ngưỡng step-up. Kẻ tấn công được hưởng "quán tính" của phiên sạch trước đó. Bản bất đối xứng giữ ưu điểm chống dao động khi rủi ro giảm, nhưng không trì hoãn phản ứng khi rủi ro tăng. Bản đối xứng được giữ làm biến thể trong E3.
