@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Demo for the advisor/committee: the same scenarios against mode A, then mode B,
+# Demo: the same scenarios against mode A, then mode B,
 # printed request by request.
 #   Usage: scripts/demo.sh [scenario ...]     default: A2 (stolen token used from another device/network)
-#          scripts/demo.sh A2 B10 B1          committee order: attack, then two legitimate sessions
+#          scripts/demo.sh A2 B10 B1          suggested order: attack, then two legitimate sessions
 #   MODES="B" scripts/demo.sh B10 B1          only mode B
 #   PAUSE=1 scripts/demo.sh A2 B10 B1         wait for Enter before each scene (presenter mode)
 # Open Grafana (make obs, dashboard tw-session) beside it to show the risk score and revocation;

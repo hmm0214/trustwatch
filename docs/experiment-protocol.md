@@ -1,4 +1,4 @@
-# Giao thức thực nghiệm (bản nháp, chốt trước ngày 24/01/2027)
+# Giao thức thực nghiệm
 
 Đề cương yêu cầu chốt kịch bản, số lần lặp, mẫu số và mốc thời gian **trước** khi chạy chính thức. Bản này đang là **nháp**. Khi chốt, ghi commit hash vào mục 8. Từ thời điểm đó, mọi thay đổi về mô hình, policy hay kịch bản phải ghi thành "sai lệch so với protocol" trong luận văn.
 
@@ -35,7 +35,7 @@ Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml
 - **Friction:** số lần hỏi MFA trên 100 phiên hợp lệ, **gồm cả MFA lúc đăng nhập** (chế độ A luôn có). Tách riêng step-up do rủi ro (`risk:step_up_band`).
 - **Chi phí:** số lần đánh giá rủi ro trên mỗi phút phiên; ở mức live thêm độ trễ ADS p50/p95/p99 (từ audit) và CPU/RAM.
 
-## 5. Mẫu số và số lần lặp (đề xuất, chờ GVHD duyệt)
+## 5. Mẫu số và số lần lặp
 - **E2 logic:** 30 seed mỗi kịch bản tấn công, 50 seed mỗi kịch bản hợp lệ, ở cả A và B (S5). Tổng 270 lần chạy tấn công và 550 phiên hợp lệ mỗi chế độ.
 - **E2 live:** 5 seed mỗi kịch bản (bỏ B6 vì quá dài; B6 chỉ chạy ở mức logic), `--fast`.
 - **E3 sweep:** cách gộp {weighted, weighted_max} × làm mượt {đối xứng, bất đối xứng} × α {0,2; 0,4; 0,6; 0,8} × mức ngưỡng s {40, 45, 50, 55, 60}, cộng 4 bộ trọng số (thay từng bộ một), 10 seed.
@@ -54,5 +54,5 @@ Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml
 - **Một máy:** độ trễ đo trên một VM; không đại diện cho triển khai phân tán.
 
 ## 8. Chốt
-- [ ] GVHD duyệt mục 5–6.
-- [ ] Commit hash chốt: `________`, ngày `__/__/2027`.
+- [ ] Duyệt mục 5–6.
+- [ ] Commit hash chốt: `________`.

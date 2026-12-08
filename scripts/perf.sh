@@ -3,7 +3,7 @@
 # under open-loop load, then a report joined with the audit DB.
 #   Usage: scripts/perf.sh                          defaults below
 #          CONFIGS="A S1 S5" RATES="10 30" DURATION=60 scripts/perf.sh
-# Run it alone on the VM (no other experiment), with the SOC VMs off, so CPU numbers mean something.
+# Run it alone on the host (no other experiment or VM workload), so CPU numbers mean something.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib-mode.sh
