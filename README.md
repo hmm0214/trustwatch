@@ -7,14 +7,14 @@ Logging in once, even with MFA, should not mean trusting a session until its tok
 This is a working research prototype built for a graduation thesis (Faculty of Information Technology, University of Science, VNU-HCM, 2026–2027). It ships with:
 
 - a full stack of 11 services in Docker Compose;
-- 20 attack and benign scenarios;
+- 21 attack and benign scenarios;
 - an experiment harness that runs the same scenarios against a fast logic-level simulator and against the live system.
 
 ## Results at a glance
 
 | Question | Finding | Evidence |
 |---|---|---|
-| **RQ1**: Does continuous authentication stop post-login attacks that login-time MFA misses? | On the live system, mode B prevented **89 %** of attack runs at the gateway versus **11 %** for login-time MFA (40/45 vs 5/45, McNemar p = 5.8·10⁻¹¹), with **0** disrupted legitimate sessions and **4× fewer MFA prompts** (26 vs 110 per 100 sessions). Stolen-token (A2) and token-replay (A3) attacks were stopped on the attacker's first request. | [`e2-live-5seed`](experiments/results/e2-live-5seed-20261209/report.md), [`e2-logic`](experiments/results/e2-logic-20261209/report.md) |
+| **RQ1**: Does continuous authentication stop post-login attacks that login-time MFA misses? | Compared at the same login burden (MFA at every login in both), continuous evaluation (mode B+) prevented **90 %** of attack runs at the gateway on the live system versus **20 %** for login-time MFA alone (mode A): 45/50 vs 10/50, McNemar p = 5.8·10⁻¹¹, with **0/50** disrupted legitimate sessions in every mode. Stolen-token (A2) and token-replay (A3) attacks were stopped on the attacker's first request. Mode B adds risk-based step-up on top: the same 90 % prevention with **26 instead of 110 MFA prompts** per 100 sessions. A stolen password used from the attacker's own machine (A9) is stopped in every mode; in mode B by an explicit rule (ADR-8), not by a score that only just reaches a band. | [`e2-live-abbplus`](experiments/results/e2-live-abbplus-20261209/report.md), [`e2-logic-abbplus`](experiments/results/e2-logic-abbplus-20261209/report.md) |
 | **RQ2**: How should signals be combined into one score? | `weighted_max` and a plain weighted sum rank attacks equally well (ROC AUC difference −0.001, 95 % CI [−0.009, 0.007]). At fixed bands the results differ sharply (89 % vs 33 % prevention), because the weighted sum compresses the score. Device signals carry most of the detection: removing them drops AUC from 0.88 to 0.62. | [`e3-roc`](experiments/results/e3-roc-20261208/report.md), [`e3-ablation`](experiments/results/e3-ablation-20261208/report.md), [`e3-sweep`](experiments/results/e3-sweep-20261207/report.md) |
 | **RQ3**: How often must risk be re-evaluated, and at what cost? | The hybrid strategy S5 (event-driven, plus per-request for sensitive resources) matches per-request evaluation on prevention (89 %). At 60 req/s it runs **83 % fewer** risk evaluations, has a p95 latency of **16.3 ms vs 26.5 ms**, and uses 40 % less CPU. Its overhead over no re-evaluation is +7.6 ms p95. | [`e3-strategies`](experiments/results/e3-strategies-20261207/report.md), [`rq3-perf`](experiments/results/rq3-perf-20261208/report.md), [`e4-heartbeat`](experiments/results/e4-heartbeat-20261209/report.md) |
 
@@ -59,9 +59,10 @@ flowchart LR
 ### Two modes on one stack
 
 - **Mode A (baseline):** MFA at login plus RBAC. The session is trusted until token expiry.
-- **Mode B (TrustWatch):** password login (LoA1). The risk score is re-evaluated continuously; MFA is requested only when risk or resource sensitivity requires it.
+- **Mode B (TrustWatch):** password login (LoA1). The risk score is re-evaluated continuously; MFA is requested only when risk or resource sensitivity requires it. An unregistered device needs MFA for anything above public data (ADR-8).
+- **Mode B+ (control for RQ1):** the mode B policy and re-evaluation, but with MFA at every login as in mode A. A vs B+ isolates what continuous evaluation adds at the same login burden; B vs B+ isolates what risk-based step-up saves in MFA prompts.
 
-Switching mode is a single environment variable, so both modes run identical scenarios on identical infrastructure.
+Switching mode is a single environment variable, so all modes run identical scenarios on identical infrastructure.
 
 ### Risk model in short
 
@@ -106,7 +107,7 @@ Tests that need no Docker (the Risk Engine, Session Controller, ADS and OPA unit
 The logic-level experiments run the real Risk Engine and OPA policy against a simulated clock, so thousands of runs take minutes:
 
 ```bash
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e2.py              # RQ1: mode A vs B
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e2.py              # RQ1: modes A, B and B+
 uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py strategies   # RQ3: S1-S5
 uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py sweep        # RQ2: aggregation, smoothing, thresholds
 uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py roc          # RQ2: ROC / AUC
@@ -117,7 +118,7 @@ uv run --with pyyaml --with fakeredis --with httpx --with redis python experimen
 The live-level runs go through Keycloak, the gateway and every service:
 
 ```bash
-scripts/live-e2.sh 5     # E2 live, 5 seeds per scenario and mode
+scripts/live-e2.sh 5     # E2 live, 5 seeds per scenario and mode (MODES="A B B+")
 scripts/perf.sh          # RQ3 latency and CPU/RAM: modes x strategies x load levels
 ```
 
@@ -129,7 +130,7 @@ The scenarios are written as data in [`clients/simulator/scenarios/`](clients/si
 
 | Attacks | Benign |
 |---|---|
-| A1 password brute-force · A2 stolen session token · A3 concurrent token replay · A4 mid-session hijack · A5 device posture degradation · A5b device agent killed · A6 malware automation burst · A7 admin from an unmanaged device · A8 low-and-slow exfiltration | B1 network change · B2 browser update · B3 heartbeat gap · B4 high legitimate rate · B5 new device · B6 long session · B7 remote MFA to sensitive data · B8 normal browsing · B9 password typo · B10 hotel Wi-Fi · B11 two devices |
+| A1 password brute-force · A2 stolen session token · A3 concurrent token replay · A4 mid-session hijack · A5 device posture degradation · A5b device agent killed · A6 malware automation burst · A7 admin from an unmanaged device · A8 low-and-slow exfiltration · A9 stolen password used from the attacker's machine | B1 network change · B2 browser update · B3 heartbeat gap · B4 high legitimate rate · B5 new device · B6 long session · B7 remote MFA to sensitive data · B8 normal browsing · B9 password typo · B10 hotel Wi-Fi · B11 two devices |
 
 ## Repository layout
 
