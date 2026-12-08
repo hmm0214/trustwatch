@@ -1,0 +1,16 @@
+{
+  "args": {
+    "cmd": "strategies",
+    "seeds": 20,
+    "strategies": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "only": null,
+    "workers": 6
+  },
+  "commit": "7d06f9e"
+}

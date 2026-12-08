@@ -2,10 +2,10 @@
 
 ## 1. Tạo VM (VMware Workstation)
 - ISO: Ubuntu Server 24.04 LTS.
-- Cấu hình: 4 vCPU, **8 GB RAM** khi phát triển (tăng lên 10 GB khi đo hiệu năng, lúc đó tắt các VM SOC lab), đĩa 60 GB thin.
-- Network: **NAT (VMnet8)**. Không dùng VMnet10–13 vì các mạng này thuộc SOC lab.
+- Cấu hình: 4 vCPU, **8 GB RAM** khi phát triển (10 GB khi đo hiệu năng, và không chạy VM nào khác cùng lúc), đĩa 60 GB thin.
+- Network: **NAT (VMnet8)**.
 - Khi cài: chọn OpenSSH server, user `tw`.
-- Trước khi bật VM, kiểm tra RAM trống. SOC lab đang dùng khoảng 14 GB.
+- Trước khi bật VM, kiểm tra máy host còn đủ RAM trống (dung lượng RAM của VM + khoảng 3 GB).
 
 ## 2. Cài Docker Engine (không dùng Docker Desktop)
 ```bash

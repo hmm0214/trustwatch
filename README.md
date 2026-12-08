@@ -1,50 +1,155 @@
 # TrustWatch
 
-Research prototype of a **Zero Trust secure access system with risk-based continuous authentication** for Web/API resources (graduation thesis, HCMUS FIT, 2026–2027).
+**Zero Trust access control with risk-based continuous authentication for web APIs.**
 
-A successful login is not unlimited trust. TrustWatch keeps re-evaluating an authenticated session from identity, device, session and network signals. It changes the access decision in mid-session (ALLOW → STEP-UP MFA → RESTRICT → REVOKE) and proves at the enforcement point that the new decision is applied.
+Logging in once, even with MFA, should not mean trusting a session until its token expires. TrustWatch re-evaluates every authenticated session from identity, device, session and network signals. When the risk changes, it changes the access decision mid-session: ALLOW → MONITOR → STEP-UP MFA → RESTRICT → REVOKE. The enforcement point applies that decision on the very next request.
 
-## Architecture (NIST SP 800-207 mapping)
+This is a working research prototype built for a graduation thesis (Faculty of Information Technology, University of Science, VNU-HCM, 2026–2027). It ships with:
+
+- a full stack of 11 services in Docker Compose;
+- 20 attack and benign scenarios;
+- an experiment harness that runs the same scenarios against a fast logic-level simulator and against the live system.
+
+## Results at a glance
+
+| Question | Finding | Evidence |
+|---|---|---|
+| **RQ1**: Does continuous authentication stop post-login attacks that login-time MFA misses? | On the live system, mode B prevented **89 %** of attack runs at the gateway versus **11 %** for login-time MFA (40/45 vs 5/45, McNemar p = 5.8·10⁻¹¹), with **0** disrupted legitimate sessions and **4× fewer MFA prompts** (26 vs 110 per 100 sessions). Stolen-token (A2) and token-replay (A3) attacks were stopped on the attacker's first request. | [`e2-live-5seed`](experiments/results/e2-live-5seed-20261208/report.md), [`e2-logic`](experiments/results/e2-logic-20261207/report.md) |
+| **RQ2**: How should signals be combined into one score? | `weighted_max` and a plain weighted sum rank attacks equally well (ROC AUC difference −0.001, 95 % CI [−0.009, 0.007]). At fixed bands the results differ sharply (89 % vs 33 % prevention), because the weighted sum compresses the score. Device signals carry most of the detection: removing them drops AUC from 0.88 to 0.62. | [`e3-roc`](experiments/results/e3-roc-20261208/report.md), [`e3-ablation`](experiments/results/e3-ablation-20261208/report.md), [`e3-sweep`](experiments/results/e3-sweep-20261207/report.md) |
+| **RQ3**: How often must risk be re-evaluated, and at what cost? | The hybrid strategy S5 (event-driven, plus per-request for sensitive resources) matches per-request evaluation on prevention (89 %). At 60 req/s it runs **83 % fewer** risk evaluations, has a p95 latency of **16.3 ms vs 26.5 ms**, and uses 40 % less CPU. Its overhead over no re-evaluation is +7.6 ms p95. | [`e3-strategies`](experiments/results/e3-strategies-20261207/report.md), [`rq3-perf`](experiments/results/rq3-perf-20261208/report.md), [`e4-heartbeat`](experiments/results/e4-heartbeat-20261208/report.md) |
+
+Known limitations, reported rather than hidden:
+
+- **Undetected attack.** Low-and-slow exfiltration by malware on the user's own managed device (scenario A8) leaves no signal, and it caps ROC AUC near 0.89.
+- **Blind window.** Killing the device agent gives an attacker about 60 s, which equals the heartbeat-missing threshold.
+
+Each report names the commit it ran on, its seeds and its confidence intervals. The statistical design is pre-registered in [`docs/experiment-protocol.md`](docs/experiment-protocol.md).
+
+## Architecture
+
+TrustWatch maps directly onto the NIST SP 800-207 Zero Trust Architecture roles.
+
+```mermaid
+flowchart LR
+    U[User or attacker<br/>browser, token, device] -->|request + token| PEP[PEP<br/>Nginx auth_request]
+    PEP -->|only if allowed| APP[Demo app<br/>sensitivity 0-3]
+    PEP -->|auth subrequest| ADS[Access Decision Service]
+    ADS --> OPA[PDP: OPA<br/>ABAC + risk bands]
+    ADS --> RE[PDP: Risk Engine<br/>R_t from 5 signal groups]
+    RE -->|risk crossed a band| SC[PA: Session Controller<br/>RESTRICT / REVOKE]
+    ADS --> AUD[(Audit: Postgres)]
+    AUD --> GRAF[Grafana]
+    subgraph PIP [PIP: signal sources]
+        KC[Keycloak<br/>login events, LoA, MFA]
+        DEV[Device service<br/>heartbeat, posture]
+        TEL[Session telemetry<br/>IP, UA, zone, rate]
+    end
+    PIP -->|new signal| RE
+```
 
 | NIST ZTA role | Component |
 |---|---|
-| Identity provider / PIP-identity | Keycloak (OIDC, TOTP MFA, LoA via ACR) |
-| Policy Enforcement Point | Nginx `auth_request` gateway (`deploy/nginx`) |
-| Policy Engine | Risk Engine (scores) + OPA (decides) |
-| Policy Administrator | Access Decision Service (`services/ads`) + Session Controller |
-| PIPs | device service + agent, network zone, session telemetry |
-| Enterprise resource | `services/demo-app` (4 sensitivity levels) |
+| Identity provider, PIP | Keycloak: OIDC, TOTP MFA, two Levels of Assurance via ACR, step-up per RFC 9470 |
+| Policy Enforcement Point | Nginx `auth_request` gateway ([`deploy/nginx`](deploy/nginx)): the only route to the app |
+| Policy Decision Point | Risk Engine ([`services/risk-engine`](services/risk-engine)) scores; OPA ([`deploy/opa`](deploy/opa)) decides |
+| Policy Administrator | Access Decision Service ([`services/ads`](services/ads)) and Session Controller ([`services/session-controller`](services/session-controller)) |
+| Policy Information Points | Device service with an HMAC-signed device proof, network zone, per-session telemetry in Redis |
+| Audit | Every decision, risk update and enforcement action goes to Postgres, joined to the gateway log by `request_id` |
 
-There are two modes on the same stack: **A**, the baseline (login + MFA + RBAC, allow until token expiry), and **B**, continuous risk-based re-evaluation.
+### Two modes on one stack
 
-## Quick start (Ubuntu VM with Docker Engine)
+- **Mode A (baseline):** MFA at login plus RBAC. The session is trusted until token expiry.
+- **Mode B (TrustWatch):** password login (LoA1). The risk score is re-evaluated continuously; MFA is requested only when risk or resource sensitivity requires it.
+
+Switching mode is a single environment variable, so both modes run identical scenarios on identical infrastructure.
+
+### Risk model in short
+
+- Rules in five groups produce points: **I**dentity, **D**evice, **S**ession, **N**etwork and **T**emporal.
+- The groups are combined with `weighted_max` (β = 0.8) and smoothed with an asymmetric EWMA: risk rises at once and decays slowly.
+- Near-certain evidence overrides the score to 100, for example the same token used from two contexts at the same time.
+- The effective risk for a request adds resource sensitivity: `R_eff = R_t + 10·S`.
+- OPA maps it to bands at 30 / 50 / 70 / 85 (monitor / step-up / restrict / revoke).
+- Every score carries the list of rules that produced it, so each decision can be explained.
+
+Details: [`docs/risk-model.md`](docs/risk-model.md), [`docs/policy.md`](docs/policy.md), [`docs/signals.md`](docs/signals.md), [`docs/threat-model.md`](docs/threat-model.md).
+
+### Re-evaluation strategies
+
+| | Strategy |
+|---|---|
+| S1 | Every request |
+| S2 | Periodic sweep, 5 s |
+| S3 | Periodic sweep, 30 s |
+| S4 | On PIP events, with a cache |
+| **S5** (default) | Events, plus per-request for sensitivity ≥ 2, plus a heartbeat sweep |
+
+## Quick start
+
+Requires a Linux host or VM with Docker Engine and Compose v2 (tested on Ubuntu Server 24.04, 4 vCPU, 8 GB RAM). VM setup notes: [`docs/setup-vm.md`](docs/setup-vm.md).
 
 ```bash
-make up          # build and start the stack, waits for health checks
-make test        # OPA unit tests + end-to-end E1 tests from the TRUSTED zone
-make audit       # follow ADS decisions and PEP access logs
-make reset       # wipe all state and rebuild from scratch
+make up          # create .env from .env.example, build and start the stack, wait for health checks
+make test        # OPA unit tests + end-to-end tests through the gateway
+make obs         # Prometheus + Grafana on http://<host>:3000
+make demo SCENARIOS="A2 B10 B1"   # each scenario in mode A, then in mode B
+make audit-demo  # ADS decisions joined with gateway responses
+make reset       # wipe all state and rebuild
 ```
 
-From the host, add `<VM-IP> app.tw.lab kc.tw.lab` to the hosts file to use a browser.
+To use a browser from another machine, add `<host-ip> app.tw.lab kc.tw.lab` to its hosts file. The lab users and their lab-only credentials are in [`clients/twlib/twlib/lab_users.py`](clients/twlib/twlib/lab_users.py).
 
-Lab users (lab-only credentials) are listed in `clients/twlib/twlib/lab_users.py`.
+Tests that need no Docker (the Risk Engine, Session Controller, ADS and OPA unit tests, plus the logic-level scenarios) run with `scripts/test-local.sh` on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary.
+
+## Reproducing the experiments
+
+The logic-level experiments run the real Risk Engine and OPA policy against a simulated clock, so thousands of runs take minutes:
+
+```bash
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e2.py              # RQ1: mode A vs B
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py strategies   # RQ3: S1-S5
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py sweep        # RQ2: aggregation, smoothing, thresholds
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py roc          # RQ2: ROC / AUC
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py ablation     # RQ2: signal-group ablation
+uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e4.py              # missing heartbeat data
+```
+
+The live-level runs go through Keycloak, the gateway and every service:
+
+```bash
+scripts/live-e2.sh 5     # E2 live, 5 seeds per scenario and mode
+scripts/perf.sh          # RQ3 latency and CPU/RAM: modes x strategies x load levels
+```
+
+Each run writes a Markdown report with Wilson and bootstrap confidence intervals and exact McNemar tests on paired seeds. Raw runs go to `experiments/runs/`, which Git ignores. The reports cited above are copied to [`experiments/results/`](experiments/results).
+
+## Scenarios
+
+The scenarios are written as data in [`clients/simulator/scenarios/`](clients/simulator/scenarios). The same YAML drives both levels.
+
+| Attacks | Benign |
+|---|---|
+| A1 password brute-force · A2 stolen session token · A3 concurrent token replay · A4 mid-session hijack · A5 device posture degradation · A5b device agent killed · A6 malware automation burst · A7 admin from an unmanaged device · A8 low-and-slow exfiltration | B1 network change · B2 browser update · B3 heartbeat gap · B4 high legitimate rate · B5 new device · B6 long session · B7 remote MFA to sensitive data · B8 normal browsing · B9 password typo · B10 hotel Wi-Fi · B11 two devices |
 
 ## Repository layout
 
 ```
-deploy/      keycloak realm, nginx PEP, OPA policies + data
-services/    ads, demo-app (risk-engine, session-controller, device-service come next)
-clients/     twlib (headless OIDC login), simulator, device agent, load tests
-tests/       end-to-end tests run inside the lab network
-experiments/ experiment configs, raw runs (git-ignored), analysis notebooks
-docs/        design documents (Vietnamese)
+deploy/       Keycloak realm, Nginx PEP, OPA policies and tests, Prometheus, Grafana dashboards
+services/     ads, risk-engine, session-controller, device-service, audit-collector, demo-app
+libs/         twcommon: shared telemetry, device proof and key handling
+clients/      twlib (headless OIDC login, device agent, network zones), scenario simulator
+tests/        end-to-end tests inside the lab network; logic-level scenario tests
+experiments/  experiment runners, statistics and reports; results/ holds the cited reports
+scripts/      stack helpers, demo, live experiments, load test
+docs/         design documents (in Vietnamese): architecture, risk model, policy, threat model, protocol
 ```
 
-## Status
+## Tech stack
 
-- [x] Week 1: baseline: OIDC + TOTP, PEP, ADS, OPA RBAC, audit logs, E1 tests
-- [ ] Device/network/session signals, Session Controller (REVOKE with deny-list)
-- [ ] Risk Engine, adaptive policy (STEP-UP / RESTRICT / REVOKE)
-- [ ] Re-evaluation strategies S1–S5, attack and benign scenarios
-- [ ] Experiments E1–E4, Grafana dashboard
+Python (FastAPI) · Open Policy Agent (Rego) · Keycloak · Nginx · Redis · PostgreSQL · Prometheus · Grafana · Docker Compose
+
+## References
+
+- NIST SP 800-207, *Zero Trust Architecture*, 2020.
+- NIST SP 800-63B, *Digital Identity Guidelines: Authentication and Lifecycle Management*.
+- RFC 9470, *OAuth 2.0 Step Up Authentication Challenge Protocol*, 2023.
