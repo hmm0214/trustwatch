@@ -21,7 +21,7 @@ stack_up
 echo "   sẵn sàng sau $(( $(date +%s) - t0 )) s"
 
 show() {   # print one run as a request-by-request table
-  $DC run --rm -T tester python - "$1/runs.jsonl" <<'EOF'
+  $DC run --rm -T tester python - "$1/runs.jsonl" 2>>"$TW_LOG" <<'EOF'
 import json, sys
 run = json.loads(open(sys.argv[1]).readline())
 t0, ta = run["t_start"], run.get("t_attack")
@@ -43,7 +43,8 @@ else:
     mfa = sum(1 for x in run.get("logins", []) if x.get("acr") == "gold")         + sum(1 for r in user if r["decision"] == "STEP_UP" and not r.get("retry"))
     bad = sum(1 for r in user if r["status"] != 200 and not any(
         q.get("retry") and q["resource"] == r["resource"] and q["t"] > r["t"] for q in user))
-    print(f"  Phiên hợp lệ: {len(user)} request, hỏi MFA {mfa} lần, {bad} request bị từ chối sau cùng.")
+    n = sum(1 for r in user if not r.get("retry"))
+    print(f"  Phiên hợp lệ: {n} request, hỏi MFA {mfa} lần, {bad} request bị từ chối sau cùng.")
 EOF
 }
 
@@ -57,11 +58,12 @@ for MODE in $MODES; do
     echo "-- $SC (chế độ $MODE)"
     reset_identity
     out="experiments/runs/demo-$(date +%Y%m%d-%H%M%S)-$MODE-$SC"
-    $DC run --rm -T tester python experiments/twexp/live.py --mode "$MODE" --seeds 1         --only "$SC" --skip --fast --out "$out" >/dev/null
+    q $DC run --rm -T tester python experiments/twexp/live.py --mode "$MODE" --seeds 1 \
+        --only "$SC" --skip --fast --out "$out"
     show "$out"
   done
 done
 
 if [ "$(grep "^TW_MODE=" .env | cut -d= -f2)" != "$ORIG_MODE" ]; then switch_mode "$ORIG_MODE"; fi
 echo
-echo "Xong sau $(( $(date +%s) - t0 )) s."
+echo "Xong sau $(( $(date +%s) - t0 )) s. Tiếp theo (Màn 4): make audit-demo"
