@@ -35,9 +35,10 @@ def threshold_sweep(a) -> Path:
     tasks = [{"scenario": sc, "mode": "B", "strategy": "S5", "seed": seed, "config": f"T={t}|g={g}",
               "telemetry": {"heartbeat_missing_s": float(t)},
               "policy": {"heartbeat_missing_action": a.hb_action},
-              "params_override": {"silence": g} if sc == "A5b" else {"gap": g, **B3_SENSITIVE}}
+              "params_override": {"silence": g} if sc == "A5b" else
+              ({"gap": g, **B3_SENSITIVE} if a.legit == "sensitive" else {"gap": g})}
              for t in a.missing for g in a.gaps for sc in ("A5b", "B3") for seed in range(a.seeds)]
-    out = new_run_dir(f"e4b-missing-threshold-{a.hb_action}")
+    out = new_run_dir(f"e4b-missing-threshold-{a.hb_action}" + ("" if a.legit == "sensitive" else "-b3internal"))
     t0 = time.time()
     outcomes = run_tasks(tasks, a.workers, printer("e4b "))
     write_jsonl(out / "outcomes.jsonl", outcomes)
@@ -60,16 +61,19 @@ def threshold_sweep(a) -> Path:
             if b["FPR"]["p"] == 0:
                 tolerate.append(g)
         summary.append([t, f"≤ {max(blind)} s" if blind else "none", f"≤ {max(tolerate)} s" if tolerate else "none"])
+        lg = "B3s" if a.legit == "sensitive" else "B3"
         sections += [f"## heartbeat_missing_s = {t} s", "",
-                     md_table(["gap g (s)", "A5b Prevention", "A5b leaked/run", "B3s FPR (disruptive)",
-                               "B3s false alarm", "B3s step-ups/100"], table), ""]
+                     md_table(["gap g (s)", "A5b Prevention", "A5b leaked/run", f"{lg} FPR (disruptive)",
+                               f"{lg} false alarm", f"{lg} step-ups/100"], table), ""]
     lines = ["# E4b heartbeat-missing threshold, logic level, mode B / S5", "",
              f"- commit `{git_rev()}`, {len(a.missing)} thresholds × {len(a.gaps)} gaps × 2 scenarios × "
              f"{a.seeds} seeds = {len(outcomes)} runs in {time.time() - t0:.0f} s; "
              f"errors: {sum(1 for o in outcomes if o.get('error'))}",
              "- A5b: the device agent is killed, the attacker reads `sensitive` g seconds later",
-             "- B3s: bob logs in at LoA2 and reads `sensitive`; heartbeats stop for g seconds "
-             "(laptop sleep, VPN reconnect), then he goes on working",
+             ("- B3s: bob logs in at LoA2 and reads `sensitive`; heartbeats stop for g seconds "
+              "(laptop sleep, VPN reconnect), then he goes on working" if a.legit == "sensitive" else
+              "- legitimate side: plain B3 (alice or bob, default login, reads `internal`; no heartbeat "
+              "requirement, so only risk points and the PA's proactive actions can disturb it)"),
              "- stale threshold fixed at 15 s; only `heartbeat_missing_s` changes",
              f"- heartbeat MISSING on a resource that requires it: **{a.hb_action}** "
              "(step_up: only an MFA done after the agent went silent, in the same bound context, answers it)", "",
@@ -89,6 +93,8 @@ def main(argv=None) -> Path:
     ap.add_argument("--strategies", nargs="+", default=["S5", "S1"])
     ap.add_argument("--missing", nargs="+", type=int, default=None,
                     help="E4b: sweep heartbeat_missing_s over these values (S5 only)")
+    ap.add_argument("--legit", choices=["sensitive", "internal"], default="sensitive",
+                    help="E4b: what the legitimate side (B3) reads")
     ap.add_argument("--hb-action", choices=["deny", "step_up"], default="step_up",
                     help="E4b: policy action when the heartbeat is MISSING on a resource that requires it")
     ap.add_argument("--workers", type=int, default=None)
