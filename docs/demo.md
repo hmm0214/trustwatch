@@ -1,4 +1,4 @@
-# Checklist demo (gặp thầy, giữa kỳ 22/12, bảo vệ 03/2027)
+# Kịch bản demo (8–10 phút)
 
 Khoảng 8–10 phút. Mọi lệnh chạy trong `~/trustwatch` trên VM `TW-UBUNTU01`.
 
