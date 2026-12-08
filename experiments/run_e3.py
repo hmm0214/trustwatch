@@ -165,13 +165,16 @@ def cmd_strategies(a) -> Path:
     return out
 
 
-def _units(outcomes: list[dict], config: str, label: str) -> list[dict]:
-    return sorted((o for o in outcomes if o["config"] == config and o["label"] == label),
-                  key=lambda o: (o["scenario"], o["seed"]))
+KNOWN_UNDETECTABLE = {"A8"}   # no context signal by design (threat model §4): caps AUC near 1 - 1/9
 
 
-def _auc_block(outcomes: list[dict], names: list[str], n_boot: int) -> tuple[dict, dict, dict]:
-    pos = {n: [o["peak_risk"] for o in _units(outcomes, n, "attack")] for n in names}
+def _units(outcomes: list[dict], config: str, label: str, exclude=()) -> list[dict]:
+    return sorted((o for o in outcomes if o["config"] == config and o["label"] == label
+                   and o["scenario"] not in exclude), key=lambda o: (o["scenario"], o["seed"]))
+
+
+def _auc_block(outcomes: list[dict], names: list[str], n_boot: int, exclude=()) -> tuple[dict, dict, dict]:
+    pos = {n: [o["peak_risk"] for o in _units(outcomes, n, "attack", exclude)] for n in names}
     neg = {n: [o["peak_risk"] for o in _units(outcomes, n, "benign")] for n in names}
     return auc_bootstrap(pos, neg, n_boot=n_boot), pos, neg
 
@@ -197,15 +200,17 @@ def cmd_roc(a) -> Path:
     write_jsonl(out / "outcomes.jsonl", outcomes)
     names = [c["name"] for c in cfgs]
     res, pos, neg = _auc_block(outcomes, names, a.boot)
+    res_x, _, _ = _auc_block(outcomes, names, a.boot, KNOWN_UNDETECTABLE)
     rows = []
     for n in names:
         auc_, lo, hi = res[n]
-        cells = [n, f"{auc_:.3f} [{lo:.3f}, {hi:.3f}]"]
+        cells = [n, f"{auc_:.3f} [{lo:.3f}, {hi:.3f}]", "{:.3f} [{:.3f}, {:.3f}]".format(*res_x[n])]
         for f in (0.01, 0.05, 0.10):
             tpr, t = _tpr_at(pos[n], neg[n], f)
             cells.append(f"{tpr:.1%}" + ("" if t is None else f" (≥{t:.0f})"))
         rows.append(cells)
-    diffs = [[k, f"{v[0]:+.3f}", f"[{v[1]:+.3f}, {v[2]:+.3f}]", "yes" if v[1] > 0 or v[2] < 0 else "no"]
+    diffs = [[k, f"{v[0]:+.3f}", f"[{v[1]:+.3f}, {v[2]:+.3f}]", "yes" if v[1] > 0 or v[2] < 0 else "no",
+              "{:+.3f} [{:+.3f}, {:+.3f}]".format(*res_x[k])]
              for k, v in res.items() if " - " in k]
     with open(out / "roc_points.csv", "w", encoding="utf-8") as f:
         f.write("config,fpr,tpr,threshold\n")
@@ -228,10 +233,12 @@ def cmd_roc(a) -> Path:
              f"{len(next(iter(neg.values())))} benign runs; AUC CI: stratified paired bootstrap, "
              f"{a.boot} resamples, seed 7",
              "", "## AUC and detection rate at a false-alarm budget", "",
-             md_table(["config", "AUC [95% CI]", "TPR @ FPR≤1% (threshold)", "TPR @ FPR≤5%", "TPR @ FPR≤10%"],
-                      rows),
+             md_table(["config", "AUC [95% CI]", "AUC without A8", "TPR @ FPR≤1% (threshold)", "TPR @ FPR≤5%",
+                       "TPR @ FPR≤10%"], rows),
+             "", "A8 (slow exfiltration from the user's own device) leaves no context signal, so its 30 runs "
+             "score 0 and cap every AUC near 0.89; the second column leaves them out.",
              "", "## Paired AUC differences", "",
-             md_table(["difference", "ΔAUC", "95% CI", "CI excludes 0"], diffs),
+             md_table(["difference", "ΔAUC", "95% CI", "CI excludes 0", "ΔAUC without A8 [95% CI]"], diffs),
              "", "## Peak risk per scenario: median (min–max)", "",
              md_table(["scenario", "label"] + names, per_sc),
              "", "ROC points for plotting: `roc_points.csv`."]
@@ -255,6 +262,7 @@ def cmd_ablation(a) -> Path:
     outcomes = run_tasks(tasks, a.workers, printer("ablation "))
     write_jsonl(out / "outcomes.jsonl", outcomes)
     res, _, _ = _auc_block(outcomes, [f"{n}|det" for n, _ in variants], a.boot)
+    res_x, _, _ = _auc_block(outcomes, [f"{n}|det" for n, _ in variants], a.boot, KNOWN_UNDETECTABLE)
     rows = aggregate([{**o, "scenario": o["label"]} for o in outcomes if o["config"].endswith("|op")],
                      by=("config",))
     by = {r["config"]: r for r in rows}
@@ -266,7 +274,8 @@ def cmd_ablation(a) -> Path:
         dd = "" if n == "full" else (f"{res['full|det'][0] - au:+.3f}")
         table.append([n, f"{r['Prevention']['p']:.1%}", f"{r['Prevention']['p'] - full:+.1%}",
                       f"{r['ADR']['p']:.1%}", f"{r['FPR']['p']:.1%}", f"{r['FalseAlarm']['p']:.1%}",
-                      f"{r['MFA_per100']:.1f}", f"{au:.3f} [{lo:.3f}, {hi:.3f}]", dd])
+                      f"{r['MFA_per100']:.1f}", f"{au:.3f} [{lo:.3f}, {hi:.3f}]", dd,
+                      "{:.3f} [{:.3f}, {:.3f}]".format(*res_x[f"{n}|det"])])
     # which group carries which attack: prevention per attack scenario
     att = [sc for sc in scenarios if sc.label == "attack"]
     mat = []
@@ -294,7 +303,7 @@ def cmd_ablation(a) -> Path:
              f"stratified bootstrap {a.boot} resamples",
              "", "## Summary", "",
              md_table(["variant", "Prevention", "Δ vs full", "ADR", "FPR (disruptive)", "False alarm",
-                       "MFA/100", "AUC [95% CI]", "ΔAUC full − variant"], table),
+                       "MFA/100", "AUC [95% CI]", "ΔAUC full − variant", "AUC without A8"], table),
              "", "## Prevention per attack scenario (operational)", "",
              md_table(["variant"] + [sc.id for sc in att], mat),
              "", "## False alarms per benign scenario (operational)", "",
