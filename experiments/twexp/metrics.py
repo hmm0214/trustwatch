@@ -141,15 +141,18 @@ def aggregate(outcomes: list[dict], by=("scenario", "mode", "strategy")) -> list
     return rows
 
 
-def compare_modes(outcomes: list[dict], field: str = "prevented", strategy_b: str = "S5") -> dict:
-    """A vs B on the same (scenario, seed): exact McNemar (paired) + Fisher (unpaired)."""
-    a = {(o["scenario"], o["seed"]): o[field] for o in outcomes if o["mode"] == "A" and field in o}
-    b = {(o["scenario"], o["seed"]): o[field] for o in outcomes
-         if o["mode"] == "B" and o["strategy"] == strategy_b and field in o}
+def compare_modes(outcomes: list[dict], field: str = "prevented", strategy_b: str = "S5",
+                  x: str = "A", y: str = "B") -> dict:
+    """Mode x vs mode y on the same (scenario, seed): exact McNemar (paired) + Fisher (unpaired).
+    Modes B and B+ are filtered on strategy_b. Keys "A"/"B" hold the rates of x/y."""
+    def pick(mode):
+        return {(o["scenario"], o["seed"]): o[field] for o in outcomes
+                if o["mode"] == mode and field in o and (mode == "A" or o["strategy"] == strategy_b)}
+    a, b = pick(x), pick(y)
     pairs = [(a[k], b[k]) for k in a.keys() & b.keys()]
-    only_a = sum(1 for x, y in pairs if x and not y)
-    only_b = sum(1 for x, y in pairs if y and not x)
-    ka, kb, n = sum(x for x, _ in pairs), sum(y for _, y in pairs), len(pairs)
+    only_a = sum(1 for x_, y_ in pairs if x_ and not y_)
+    only_b = sum(1 for x_, y_ in pairs if y_ and not x_)
+    ka, kb, n = sum(x_ for x_, _ in pairs), sum(y_ for _, y_ in pairs), len(pairs)
     return {"field": field, "pairs": n, "A": _rate(ka, n), "B": _rate(kb, n),
             "only_A": only_a, "only_B": only_b, "mcnemar_p": mcnemar_exact(only_a, only_b),
             "fisher_p": fisher_exact(ka, n - ka, kb, n - kb)}

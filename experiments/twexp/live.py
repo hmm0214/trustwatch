@@ -52,7 +52,7 @@ class LiveRunner:
         self.devices: dict[str, Device] = {}
         self.zone_clients: dict[tuple, ZoneClient] = {}
         self.res = {"scenario": scenario.id, "label": scenario.label, "mode": mode,
-                    "strategy": os.getenv("TW_REEVAL", "S5") if mode == "B" else "-", "seed": seed,
+                    "strategy": os.getenv("TW_REEVAL", "S5") if mode in ("B", "B+") else "-", "seed": seed,
                     "params": self.params, "t_start": time.time(), "t_attack": None, "attack_sid": None,
                     "records": [], "actions": [], "flags": [], "logins": [], "evaluations": 0,
                     "sids": [], "error": None, "level": "live"}
@@ -129,7 +129,7 @@ class LiveRunner:
     def _op_login(self, a):
         acr = a.get("acr", "auto")
         if acr == "auto":
-            acr = "gold" if self.mode == "A" else "silver"
+            acr = "gold" if self.mode in ("A", "B+") else "silver"     # B+ = B policy, MFA at login
         actor = a.get("actor", "user")
         mfa = bool(a.get("mfa", actor != "attacker"))
         kc = httpx.Client(timeout=10.0, headers={"User-Agent": UA_BROWSER})
@@ -212,7 +212,8 @@ class LiveRunner:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["A", "B"], help="must match the stack's TW_MODE")
+    ap.add_argument("--mode", required=True, choices=["A", "B", "B+"],
+                    help="must match the stack's TW_MODE (B+ runs on a mode-B stack, MFA at every login)")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--first-seed", type=int, default=0)
     ap.add_argument("--only", nargs="*")

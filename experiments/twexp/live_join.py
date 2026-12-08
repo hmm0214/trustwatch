@@ -78,15 +78,21 @@ def main(argv=None):
     pooled = aggregate([{**o, "scenario": "ALL-" + o["label"]} for o in outcomes])
     write_csv(out / "summary.csv", per + pooled)
     att = [o for o in outcomes if o["label"] == "attack"]
-    strategies = {o["strategy"] for o in outcomes if o["mode"] == "B"}
-    cmp = compare_modes(att, "prevented", next(iter(strategies), "S5")) if strategies else None
+    strategies = {o["strategy"] for o in outcomes if o["mode"] in ("B", "B+")}
+    st = next(iter(strategies), "S5")
+    modes = [m for m in ("A", "B", "B+") if any(o["mode"] == m for o in outcomes)]
     lines = ["# E2 live (through Keycloak, PEP, ADS, OPA, risk engine, PA)", "",
              f"- sources: {', '.join(d.name for d in dirs)}; {len(runs)} runs; "
              f"errors: {sum(1 for o in outcomes if o.get('error'))}",
-             "- durations/counts at their lower bound (--fast); times are wall-clock seconds", ""]
-    if cmp:
-        lines += [f"- paired prevention A vs B: A {cmp['A']['k']}/{cmp['A']['n']}, B {cmp['B']['k']}/{cmp['B']['n']}, "
-                  f"McNemar p = {cmp['mcnemar_p']:.2g}", ""]
+             "- durations/counts at their lower bound (--fast); times are wall-clock seconds",
+             "- mode B+ = mode B policy with MFA at every login like mode A", ""]
+    for i, x in enumerate(modes):
+        for y in modes[i + 1:]:
+            c = compare_modes(att, "prevented", st, x, y)
+            if c["pairs"]:
+                lines.append(f"- paired prevention {x} vs {y}: {x} {c['A']['k']}/{c['A']['n']}, "
+                             f"{y} {c['B']['k']}/{c['B']['n']}, McNemar p = {c['mcnemar_p']:.2g}")
+    lines.append("")
     lines += ["## Pooled", "", attack_table(pooled), "", benign_table(pooled), "",
               "## Attacks", "", attack_table(per), "", "## Benign", "", benign_table(per)]
     errs = [o for o in outcomes if o.get("error")]

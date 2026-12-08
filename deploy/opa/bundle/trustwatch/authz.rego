@@ -95,6 +95,23 @@ step_up_reasons contains "device:heartbeat_missing" if {
 	not mfa_after_silence
 }
 
+# ADR-8: an unregistered device needs a second factor for anything above public.
+# Mode B logs in at LoA1 (ADR-1), so without this rule a phished password plus the
+# attacker's own machine was stopped only because R_eff landed exactly on the step-up
+# band (E2, A9). A new device of the real user costs one MFA (the user can answer it).
+step_up_reasons contains "device:unregistered_needs_mfa" if {
+	mode_b
+	authenticated
+	sensitivity >= 1
+	not input.device.registered
+	not loa2_bound
+}
+
+loa2_bound if {
+	loa >= 2
+	not object.get(input, ["risk", "binding_broken"], false)
+}
+
 mfa_after_silence if {
 	loa >= 2
 	object.get(input.subject, "auth_age_s", 1e9) < object.get(input.device, "heartbeat_age_s", 0)

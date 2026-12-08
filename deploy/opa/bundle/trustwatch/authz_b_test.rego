@@ -199,3 +199,31 @@ test_no_device_still_denied_with_step_up_option if {
 	none := object.union(good_device, {"heartbeat": "NONE"})
 	d(b(bob, "sensitive", risk(0), none, ok_sess)) == "DENY" with data.trustwatch.policy as step_up_policy
 }
+
+# ---- unregistered device needs MFA above public (ADR-8)
+no_device := {"registered": false, "managed": false, "compliant": false, "heartbeat": "NONE"}
+
+alice_loa1 := object.union(alice, {"loa": 1})
+
+test_unregistered_device_loa1_challenged_for_internal if {
+	x := authz.result with input as b(alice_loa1, "internal", risk(0), no_device, ok_sess)
+	x.decision == "STEP_UP"
+	"device:unregistered_needs_mfa" in x.reasons
+}
+
+test_unregistered_device_loa1_public_allowed if {
+	d(b(alice_loa1, "public", risk(0), no_device, ok_sess)) == "ALLOW"
+}
+
+test_unregistered_device_after_mfa_allowed if {
+	d(b(alice, "internal", risk(0), no_device, ok_sess)) == "ALLOW"
+}
+
+test_unregistered_device_mfa_needs_intact_binding if {
+	broken := {"score": 0, "override": null, "binding_broken": true}
+	d(b(alice, "internal", broken, no_device, ok_sess)) == "STEP_UP"
+}
+
+test_registered_device_loa1_internal_allowed if {
+	d(b(alice_loa1, "internal", risk(0), good_device, ok_sess)) == "ALLOW"
+}

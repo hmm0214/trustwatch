@@ -145,6 +145,17 @@ def test_a7_admin_from_unmanaged_device(lab):
     assert ok(v) if lab.mode == "A" else (v.decision == "DENY" and "device:unmanaged" in v.reasons)
 
 
+@pytest.mark.parametrize("zone", ["REMOTE", "UNTRUSTED"])
+def test_a9_stolen_password_from_attacker_machine(opa, zone):
+    """Mode B logs in at LoA1 (ADR-1); the attacker's own unregistered machine must not
+    reach internal data on the password alone (ADR-8), whatever the risk score says."""
+    lab = B(opa)
+    s = lab.login("alice", acr="silver")
+    v = lab.request(s, "internal", zone=zone, ua="Firefox/133")
+    assert v.decision == "STEP_UP" and "device:unregistered_needs_mfa" in v.reasons
+    assert ok(lab.request(s, "public", zone=zone, ua="Firefox/133"))
+
+
 # ------------------------------------------------------------------ benign (false-positive set)
 def test_b1_wifi_to_remote_same_device(opa):
     lab = B(opa)

@@ -14,7 +14,8 @@ emulated second by second while the clock advances:
 Step vocabulary
 ---------------
 login:          {as, user, acr: auto|gold|silver, actor: user|attacker, mfa: bool}
-                acr auto = gold in mode A (always MFA), silver in mode B (ADR-1).
+                acr auto = gold in mode A (always MFA), silver in mode B (ADR-1),
+                gold in mode B+ (mode B policy, but MFA at every login like A).
                 An attacker without the second factor cannot complete a gold login.
 step_up:        {session}                       user completes TOTP now
 agent:          {device, every: 5, compliant: true}   start/modify device agent
@@ -87,8 +88,9 @@ class Runner:
     def __init__(self, opa: OpaServer, mode: str, strategy: str, thresholds: dict,
                  tcfg: TelemetryConfig | None = None):
         self.opa, self.mode, self.strategy = opa, mode, strategy
+        self.policy_mode = "B" if mode == "B+" else mode       # B+ = B policy, MFA at login
         self.thr = thresholds
-        self.lab = Lab(opa, mode=mode, strategy=strategy, tcfg=tcfg or TelemetryConfig())
+        self.lab = Lab(opa, mode=self.policy_mode, strategy=strategy, tcfg=tcfg or TelemetryConfig())
         self.sessions: dict[str, SimSession] = {}
         self.agents: dict[str, dict] = {}
         self.hb_states: dict[str, str] = {}
@@ -109,7 +111,7 @@ class Runner:
         for dev, a in self.agents.items():
             if a["running"] and (t - a["start"]) % a["every"] == 0:
                 self.lab.heartbeat(dev, compliant=a["compliant"])
-        if self.mode != "B":
+        if self.policy_mode != "B":
             return
         r, now = self.lab.r, self.lab.clock()
         rcfg = load_risk_config(r)
@@ -151,7 +153,7 @@ class Runner:
     # ---------------------------------------------------------------- steps
     def run(self, sc: Scenario, seed: int, override: dict | None = None) -> RunResult:
         params, steps = instantiate(sc, seed, override=override)
-        self.res = RunResult(sc.id, sc.label, self.mode, self.strategy if self.mode == "B" else "-",
+        self.res = RunResult(sc.id, sc.label, self.mode, self.strategy if self.policy_mode == "B" else "-",
                              seed, params, t_start=self.lab.clock())
         try:
             self._steps(steps)
@@ -197,7 +199,7 @@ class Runner:
     def _op_login(self, a):
         acr = a.get("acr", "auto")
         if acr == "auto":
-            acr = "gold" if self.mode == "A" else "silver"
+            acr = "gold" if self.mode in ("A", "B+") else "silver"
         actor = a.get("actor", "user")
         mfa = bool(a.get("mfa", actor != "attacker"))
         if acr == "gold" and not mfa:
