@@ -1,0 +1,1 @@
+Nguồn: experiments/runs/20261208-165703-e3-roc (máy host, không commit outcomes.jsonl)

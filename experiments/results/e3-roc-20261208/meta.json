@@ -1,0 +1,55 @@
+{
+  "args": {
+    "cmd": "roc",
+    "seeds": 30,
+    "aggregation": [
+      "weighted",
+      "weighted_max"
+    ],
+    "smoothing": [
+      "symmetric",
+      "asymmetric"
+    ],
+    "alpha": [
+      0.6
+    ],
+    "boot": 2000,
+    "only": null,
+    "workers": null
+  },
+  "commit": "b8d0fa9",
+  "configs": [
+    {
+      "name": "weighted|symmetric|a=0.6",
+      "risk": {
+        "aggregation": "weighted",
+        "smoothing": "symmetric",
+        "alpha": 0.6
+      }
+    },
+    {
+      "name": "weighted|asymmetric|a=0.6",
+      "risk": {
+        "aggregation": "weighted",
+        "smoothing": "asymmetric",
+        "alpha": 0.6
+      }
+    },
+    {
+      "name": "weighted_max|symmetric|a=0.6",
+      "risk": {
+        "aggregation": "weighted_max",
+        "smoothing": "symmetric",
+        "alpha": 0.6
+      }
+    },
+    {
+      "name": "weighted_max|asymmetric|a=0.6",
+      "risk": {
+        "aggregation": "weighted_max",
+        "smoothing": "asymmetric",
+        "alpha": 0.6
+      }
+    }
+  ]
+}

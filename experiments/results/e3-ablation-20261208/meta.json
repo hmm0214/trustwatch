@@ -1,0 +1,41 @@
+{
+  "args": {
+    "cmd": "ablation",
+    "seeds": 20,
+    "boot": 2000,
+    "only": null,
+    "workers": null
+  },
+  "commit": "b8d0fa9",
+  "variants": {
+    "full": {},
+    "-identity": {
+      "disabled_groups": [
+        "identity"
+      ]
+    },
+    "-device": {
+      "disabled_groups": [
+        "device"
+      ]
+    },
+    "-session": {
+      "disabled_groups": [
+        "session"
+      ]
+    },
+    "-network": {
+      "disabled_groups": [
+        "network"
+      ]
+    },
+    "-temporal": {
+      "disabled_groups": [
+        "temporal"
+      ]
+    },
+    "-overrides": {
+      "overrides_enabled": false
+    }
+  }
+}

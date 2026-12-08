@@ -1,0 +1,1 @@
+Nguồn: experiments/runs/20261208-170641-e4-heartbeat (máy host, không commit outcomes.jsonl)
