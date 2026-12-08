@@ -21,7 +21,7 @@ This is a working research prototype built for a graduation thesis (Faculty of I
 Known limitations, reported rather than hidden:
 
 - **Undetected attack.** Low-and-slow exfiltration by malware on the user's own managed device (scenario A8) leaves no signal, and it caps ROC AUC near 0.89.
-- **Blind window.** Killing the device agent gives an attacker about 60 s, which equals the heartbeat-missing threshold.
+- **Blind window.** Killing the device agent gives an attacker a window as long as the heartbeat-missing threshold (60 s by default). If a silent agent caused a hard deny, the attacker's window would always equal the gap a real user can tolerate. TrustWatch instead asks for an MFA done *after* the silence. This blocks the attacker exactly as before and never blocks the user, at the cost of one OTP after a long gap ([`e4b`](experiments/results/e4b-missing-threshold-step_up-20261208/report.md) vs [`deny`](experiments/results/e4b-missing-threshold-deny-20261208/report.md); ADR-7 in [`docs/policy.md`](docs/policy.md)).
 
 Each report names the commit it ran on, its seeds and its confidence intervals. The statistical design is pre-registered in [`docs/experiment-protocol.md`](docs/experiment-protocol.md).
 

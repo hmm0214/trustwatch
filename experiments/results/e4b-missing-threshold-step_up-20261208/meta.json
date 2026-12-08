@@ -1,0 +1,28 @@
+{
+  "args": {
+    "seeds": 20,
+    "gaps": [
+      10,
+      20,
+      30,
+      45,
+      60,
+      90,
+      120
+    ],
+    "strategies": [
+      "S5",
+      "S1"
+    ],
+    "missing": [
+      20,
+      30,
+      45,
+      60,
+      90
+    ],
+    "hb_action": "step_up",
+    "workers": null
+  },
+  "commit": "39946b4"
+}
