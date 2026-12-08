@@ -17,7 +17,7 @@ ORIG_MODE=$(grep '^TW_MODE=' .env | cut -d= -f2)
 
 t0=$(date +%s)
 echo "== Khởi động hệ thống"
-$DC up -d --wait >/dev/null
+stack_up
 echo "   sẵn sàng sau $(( $(date +%s) - t0 )) s"
 
 show() {   # print one run as a request-by-request table

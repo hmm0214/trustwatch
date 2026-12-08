@@ -2,6 +2,17 @@
 # Source it from the repo root:  . scripts/lib-mode.sh
 DC="${DC:-docker compose}"
 
+# Long-running services. kc-init is a one-shot job: `up --wait` on the whole project fails
+# once it has exited (even with code 0), so it is run separately, synchronously.
+CORE_SERVICES="postgres keycloak opa redis demo-app ads risk-engine session-controller device-service pep audit-collector"
+
+# stack_up [extra compose-up flags]: start the core services, wait until healthy, then make
+# sure the Keycloak LoA flow exists (kc-init is idempotent).
+stack_up() {
+  $DC up -d --wait "$@" $CORE_SERVICES >/dev/null
+  $DC run --rm -T kc-init >/dev/null
+}
+
 # switch_mode A|B: set TW_MODE, recreate the services that read it and give them fresh state.
 switch_mode() {
   sed -i "s/^TW_MODE=.*/TW_MODE=$1/" .env

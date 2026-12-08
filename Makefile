@@ -6,14 +6,14 @@ env:
 	@test -f .env || cp .env.example .env
 
 up: env
-	$(DC) up -d --build --wait
+	bash -c '. scripts/lib-mode.sh && stack_up --build'
 
 down:
 	$(DC) --profile obs down
 
 reset: env          ## wipe all state (DB, logs) and rebuild from scratch
 	$(DC) down -v --remove-orphans
-	$(DC) up -d --build --wait
+	bash -c '. scripts/lib-mode.sh && stack_up --build'
 
 ps:
 	$(DC) ps
