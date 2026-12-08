@@ -60,6 +60,13 @@ def test_override_can_be_disabled_for_ablation():
     assert score(s, replace(CFG, overrides_enabled=False)).override is None
 
 
+def test_disabled_group_fires_no_points_for_ablation():
+    s = replace(BASE, device_mismatch=True, zone="UNTRUSTED")
+    r = score(s, replace(CFG, disabled_groups=["device"]))
+    assert r.groups["device"] == 0 and {c.rule for c in r.contributions} == {"N.zone_untrusted"}
+    assert score(s, CFG).score > r.score
+
+
 def test_revoked_sid_is_always_100():
     assert score(replace(BASE, sid_revoked=True), CFG).score == 100
 

@@ -5,6 +5,10 @@
 - mcnemar_exact(b, c)      : exact McNemar test on discordant pairs (A vs B on the same seeds, paired)
 - bootstrap_ci(xs, stat)   : percentile bootstrap CI (latency, MTTD, MTTE)
 - percentile(xs, q)        : linear-interpolated percentile (p50/p95/p99)
+- auc(pos, neg)            : ROC AUC = P(score_pos > score_neg) + 0.5 P(tie) (Mann-Whitney U / (n_pos n_neg))
+- roc_points(pos, neg)     : (FPR, TPR, threshold) for "alarm when score >= threshold"
+- auc_bootstrap(...)       : stratified percentile bootstrap of AUC for several detectors on the same
+                             units (paired), incl. CI of the difference between two detectors
 
 Formulas follow Agresti & Coull (1998), Agresti "Categorical Data Analysis" (3rd ed.).
 """
@@ -83,3 +87,52 @@ def fmt_rate(k: int, n: int) -> str:
     if n == 0:
         return "n/a"
     return f"{k}/{n} = {p:.1%} [{lo:.1%}, {hi:.1%}]"
+
+
+def auc(pos: Sequence[float], neg: Sequence[float]) -> float:
+    """Mann-Whitney AUC with midranks for ties. O((n+m) log(n+m))."""
+    n1, n0 = len(pos), len(neg)
+    if not n1 or not n0:
+        return float("nan")
+    allv = sorted([(v, 1) for v in pos] + [(v, 0) for v in neg])
+    rank_sum, i = 0.0, 0
+    while i < len(allv):
+        j = i
+        while j + 1 < len(allv) and allv[j + 1][0] == allv[i][0]:
+            j += 1
+        mid = (i + j) / 2 + 1                       # 1-based midrank
+        rank_sum += mid * sum(1 for k in range(i, j + 1) if allv[k][1])
+        i = j + 1
+    return (rank_sum - n1 * (n1 + 1) / 2) / (n1 * n0)
+
+
+def roc_points(pos: Sequence[float], neg: Sequence[float]) -> list[tuple[float, float, float]]:
+    """Points (FPR, TPR, t) for 'alarm when score >= t', t over all distinct scores, plus (0, 0, inf)."""
+    pts = [(0.0, 0.0, float("inf"))]
+    for t in sorted(set(pos) | set(neg), reverse=True):
+        pts.append((sum(v >= t for v in neg) / len(neg), sum(v >= t for v in pos) / len(pos), t))
+    return pts
+
+
+def auc_bootstrap(pos: dict[str, list[float]], neg: dict[str, list[float]], n_boot: int = 2000,
+                  level: float = 0.95, seed: int = 7) -> dict:
+    """pos/neg: detector name -> scores, index i = the same (scenario, seed) unit for every detector.
+    Resamples attack units and benign units separately (stratified) and identically for all
+    detectors (paired). Returns {name: (auc, lo, hi)} and {"a-b": (diff, lo, hi)} for every pair."""
+    names = list(pos)
+    n1, n0 = len(next(iter(pos.values()))), len(next(iter(neg.values())))
+    rng = random.Random(seed)
+    boots: dict[str, list[float]] = {k: [] for k in names}
+    for _ in range(n_boot):
+        i1 = [rng.randrange(n1) for _ in range(n1)]
+        i0 = [rng.randrange(n0) for _ in range(n0)]
+        for k in names:
+            boots[k].append(auc([pos[k][i] for i in i1], [neg[k][i] for i in i0]))
+    a = (1 - level) / 2 * 100
+    out = {k: (auc(pos[k], neg[k]), percentile(boots[k], a), percentile(boots[k], 100 - a)) for k in names}
+    for x in names:
+        for y in names:
+            if x < y:
+                d = [p - q for p, q in zip(boots[x], boots[y])]
+                out[f"{x} - {y}"] = (out[x][0] - out[y][0], percentile(d, a), percentile(d, 100 - a))
+    return out

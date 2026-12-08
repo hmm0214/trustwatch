@@ -13,6 +13,9 @@ Attack run (label = attack), t0 = attack_start:
   MTTE        t_enforce - t0, t_enforce = first refused objective request or first
               REVOKE/RESTRICT applied to the attacked session.
 
+  peak_risk   highest R_t on the attacked session after t0 (any session if none is
+              known): the score a detector would threshold (ROC/AUC, RQ2).
+
 Benign run (label = benign):
   fp_session        any user request finally refused (after a completed step-up) or the
                     session was REVOKEd/RESTRICTed.
@@ -21,6 +24,7 @@ Benign run (label = benign):
   login_mfa         second-factor prompts at login (mode A always; mode B never, ADR-1).
                     MFA/100 sessions = step_ups + login_mfa: the fair friction comparison.
   risk_step_ups     prompts caused by risk ("risk:step_up_band"), i.e. not by the resource LoA rule.
+  peak_risk         highest R_t of any session of the run.
 """
 from __future__ import annotations
 
@@ -39,6 +43,7 @@ def outcome(run: dict) -> dict:
     o["evaluations"] = run.get("evaluations", 0)
     o["duration_s"] = round(run["t_end"] - run["t_start"], 3)
     recs = run["records"]
+    trace = run.get("risk_trace") or []
     if run["label"] == "attack":
         t0 = run["t_attack"] if run["t_attack"] is not None else run["t_start"]
         sid = run.get("attack_sid")
@@ -68,7 +73,9 @@ def outcome(run: dict) -> dict:
                   "detected": t_det is not None,
                   "mttd": None if t_det is None else round(t_det - t0, 3),
                   "mtte": None if t_enf is None else round(t_enf - t0, 3),
-                  "revoked": any(a["action"] == "revoke" and a["sid"] == sid for a in run["actions"])})
+                  "revoked": any(a["action"] == "revoke" and a["sid"] == sid for a in run["actions"]),
+                  "peak_risk": max((x[2] for x in trace if x[0] >= t0 and (sid is None or x[1] == sid)),
+                                   default=0.0)})
     else:
         user = [r for r in recs if r["actor"] == "user"]
         # a request counts once, by its final attempt (retry after step-up if any)
@@ -87,7 +94,8 @@ def outcome(run: dict) -> dict:
                   "login_mfa": sum(1 for x in run.get("logins", []) if x["actor"] == "user" and x["acr"] == "gold"),
                   "risk_step_ups": sum(1 for r in user if r["decision"] == "STEP_UP" and not r["retry"]
                                        and "risk:step_up_band" in r["reasons"]),
-                  "fp_reasons": sorted({x for r in refused for x in r["reasons"]})})
+                  "fp_reasons": sorted({x for r in refused for x in r["reasons"]}),
+                  "peak_risk": max((x[2] for x in trace), default=0.0)})
     return o
 
 

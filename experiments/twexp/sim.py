@@ -75,6 +75,7 @@ class RunResult:
     flags: list = field(default_factory=list)       # risk updates >= monitor band
     evaluations: int = 0                            # risk-engine evaluations (cost, RQ3)
     logins: list = field(default_factory=list)      # {t, actor, acr}: login-time MFA counts as friction
+    risk_trace: list = field(default_factory=list)  # [t, sid, score] of every risk update (ROC, RQ2)
     error: str | None = None
 
     def to_dict(self) -> dict:
@@ -130,6 +131,7 @@ class Runner:
             self._ru_last = mid
             self.res.evaluations += 1
             score = float(msg["score"])
+            self.res.risk_trace.append([float(msg["ts"]), msg["sid"], score])
             if score >= self.thr["monitor"] or msg.get("override"):
                 self.res.flags.append({"t": float(msg["ts"]), "sid": msg["sid"], "score": score,
                                        "override": msg.get("override") or None, "trigger": msg.get("trigger")})

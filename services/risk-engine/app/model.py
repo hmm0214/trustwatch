@@ -81,6 +81,9 @@ class RiskConfig:
     velocity_threshold: float = 25.0       # requests / 10 s
     deny_burst_threshold: int = 5
     overrides_enabled: bool = True
+    # ablation (RQ2): rules of these groups fire no points; critical overrides are
+    # controlled separately by overrides_enabled
+    disabled_groups: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -197,7 +200,7 @@ def aggregate(groups: dict[str, float], cfg: RiskConfig) -> float:
 
 
 def score(s: Signals, cfg: RiskConfig, prev: float | None = None) -> RiskResult:
-    contributions = evaluate_rules(s, cfg)
+    contributions = [c for c in evaluate_rules(s, cfg) if c.group not in cfg.disabled_groups]
     groups = {g: 0.0 for g in GROUPS}
     for c in contributions:
         groups[c.group] += c.points
