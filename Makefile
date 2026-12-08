@@ -1,6 +1,6 @@
 DC := docker compose
 
-.PHONY: env up down reset ps logs test opa-test unit audit obs obs-down psql
+.PHONY: env up down reset ps logs test opa-test unit audit obs obs-down psql audit-demo demo
 
 env:
 	@test -f .env || cp .env.example .env
@@ -41,3 +41,11 @@ obs-down:
 
 psql:               ## SQL shell on the audit database
 	$(DC) exec postgres psql -U keycloak -d trustwatch
+
+MINUTES ?= 15
+audit-demo:         ## demo scene 4: ADS decisions joined with PEP responses (last MINUTES minutes)
+	$(DC) exec -T postgres psql -U keycloak -d trustwatch -v minutes=$(MINUTES) -f - < scripts/audit-demo.sql
+
+SCENARIOS ?= A2 B10 B1
+demo:               ## committee demo: each scenario in mode A then mode B (make demo SCENARIOS="A2 B10 B1")
+	scripts/demo.sh $(SCENARIOS)
