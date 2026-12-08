@@ -27,8 +27,8 @@ opa-test:
 unit:
 	$(DC) run --rm --no-deps tester pytest -q services/ads/tests
 
-test: env opa-test
-	$(DC) run --rm tester pytest -v tests --ignore=tests/logic
+test: env opa-test  ## E1 end-to-end tests (baseline mode A; a stack in mode B is switched back after)
+	bash scripts/e1-test.sh
 
 audit:              ## tail the decision audit (ADS) and PEP access log
 	$(DC) exec pep tail -f /var/log/trustwatch/ads-decisions.jsonl /var/log/trustwatch/pep-access.jsonl
