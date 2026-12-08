@@ -60,7 +60,7 @@ class RiskConfig:
     aggregation: Literal["weighted", "weighted_max"] = "weighted_max"
     beta: float = 0.8
     alpha: float = 0.6
-    # symmetric = plain EWMA (advisor's formula); asymmetric = fast rise, slow decay
+    # symmetric = plain EWMA (the formula in the thesis outline); asymmetric = fast rise, slow decay
     # Default asymmetric: symmetric EWMA was found to damp a stolen-session jump
     # (raw 48 -> 28.8) below the step-up band; kept as an E3 variant.
     smoothing: Literal["symmetric", "asymmetric"] = "asymmetric"

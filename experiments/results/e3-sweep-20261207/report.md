@@ -15,7 +15,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | weighted_max | asymmetric | 0.2 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.4 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
-| weighted_max | asymmetric | 0.6 | 50 | advisor-4group | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
+| weighted_max | asymmetric | 0.6 | 50 | outline-4group | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | device-heavy | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | equal | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
@@ -39,7 +39,7 @@
 
 | aggregation | smoothing | α | level s | weights | Prevention | ADR | FPR | False alarm | MFA/100 | risk step-up/100 | MTTD med |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| weighted_max | asymmetric | 0.6 | 50 | advisor-4group | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
+| weighted_max | asymmetric | 0.6 | 50 | outline-4group | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | device-heavy | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | equal | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
@@ -51,7 +51,7 @@
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | weighted_max | asymmetric | 0.2 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.4 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
-| weighted_max | asymmetric | 0.6 | 50 | advisor-4group | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
+| weighted_max | asymmetric | 0.6 | 50 | outline-4group | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | default | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | device-heavy | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |
 | weighted_max | asymmetric | 0.6 | 50 | equal | 88.9% | 88.9% | 0.0% | 1.8% | 24.5 | 1.8 | 0.0 |

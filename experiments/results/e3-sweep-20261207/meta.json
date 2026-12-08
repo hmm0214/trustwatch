@@ -1618,12 +1618,12 @@
       }
     },
     {
-      "name": "weighted_max|asymmetric|a=0.6|s=50|w=advisor-4group",
+      "name": "weighted_max|asymmetric|a=0.6|s=50|w=outline-4group",
       "aggregation": "weighted_max",
       "smoothing": "asymmetric",
       "alpha": 0.6,
       "level": 50,
-      "weights": "advisor-4group",
+      "weights": "outline-4group",
       "risk": {
         "weights": {
           "identity": 0.2,

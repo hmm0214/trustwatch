@@ -38,7 +38,7 @@ WEIGHT_PROFILES = {
     "equal": {"identity": 0.2, "device": 0.2, "session": 0.2, "network": 0.2, "temporal": 0.2},
     "device-heavy": {"identity": 0.15, "device": 0.40, "session": 0.25, "network": 0.10, "temporal": 0.10},
     "session-heavy": {"identity": 0.15, "device": 0.20, "session": 0.45, "network": 0.10, "temporal": 0.10},
-    "advisor-4group": {"identity": 0.20, "device": 0.25, "session": 0.30, "network": 0.15, "temporal": 0.0},
+    "outline-4group": {"identity": 0.20, "device": 0.25, "session": 0.30, "network": 0.15, "temporal": 0.0},
 }
 
 
