@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 SEEDS="${1:-2}"; shift || true
 . scripts/lib-mode.sh                                   # switch_mode, reset_identity
-SCENARIOS=$(ls clients/simulator/scenarios/*.yaml | xargs -n1 basename | cut -d- -f1)
+SCENARIOS=${ONLY:-$(ls clients/simulator/scenarios/*.yaml | xargs -n1 basename | cut -d- -f1)}   # ONLY="A9" limits the set
 SKIP=" B6 "                                            # hours long: logic level only
 
 check_no_5xx() {   # a 5xx means the PEP could not ask the ADS: the run measured nothing
