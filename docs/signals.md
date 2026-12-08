@@ -17,7 +17,7 @@ Tài liệu này liệt kê mọi tín hiệu mà Risk Engine dùng: nguồn, c�
 | Device | `device_registered` | Registry (`deploy/devices.json`) + heartbeat đầu tiên | Thiết bị đã enroll và đã gửi heartbeat | Cao |
 | Device | `device_managed` | Registry | Tài sản do tổ chức quản lý | Cao (dữ liệu enroll) |
 | Device | `device_compliant` | Heartbeat có ký (posture: mã hoá đĩa, firewall, AV, tuổi bản vá ≤ 30 ngày) | Đánh giá tại device-service | Trung bình. Agent tự báo; agent bị kiểm soát có thể nói dối (xem threat model) |
-| Device | `heartbeat` FRESH/STALE/MISSING | `last_heartbeat` | ≤ 15 s / ≤ 60 s / > 60 s | Cao về thời gian; mất mạng ngắn sẽ ra STALE (B3) |
+| Device | `heartbeat` FRESH/STALE/MISSING | `last_heartbeat` | ≤ 15 s / ≤ 30 s / > 30 s | Cao về thời gian; mất mạng ngắn sẽ ra STALE (B3) |
 | Device | `device_mismatch` | Thiết bị đã xác minh ở request này ≠ thiết bị gắn với phiên ở request đầu | So sánh | Cao. Thiếu proof cũng tính là mismatch |
 | Session | `concurrent_contexts` | Các ngữ cảnh (device, IP) của cùng `sid` | Số ngữ cảnh có **khoảng hoạt động chồng lấn** trong cửa sổ 30 s | Cao. Chuyển mạng hợp lệ không chồng lấn nên không bị tính (B1) |
 | Session | `ua_changed` | User-Agent đầu tiên ≠ hiện tại | So sánh chuỗi | Thấp. Trình duyệt tự cập nhật (B2); vì vậy điểm thấp (25) |
