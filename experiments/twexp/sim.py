@@ -42,6 +42,7 @@ from harness import Lab, OpaServer  # noqa: E402,F401  (re-exported for runners)
 from risk_app.service import heartbeat_sweep, load_risk_config, sweep  # noqa: E402
 from sc_app.controller import handle_pip_event, handle_risk_update  # noqa: E402
 from twcommon import keys  # noqa: E402
+from twcommon.telemetry import TelemetryConfig  # noqa: E402
 
 from .scenario import Scenario, instantiate  # noqa: E402
 
@@ -83,10 +84,11 @@ class RunResult:
 
 
 class Runner:
-    def __init__(self, opa: OpaServer, mode: str, strategy: str, thresholds: dict):
+    def __init__(self, opa: OpaServer, mode: str, strategy: str, thresholds: dict,
+                 tcfg: TelemetryConfig | None = None):
         self.opa, self.mode, self.strategy = opa, mode, strategy
         self.thr = thresholds
-        self.lab = Lab(opa, mode=mode, strategy=strategy)
+        self.lab = Lab(opa, mode=mode, strategy=strategy, tcfg=tcfg or TelemetryConfig())
         self.sessions: dict[str, SimSession] = {}
         self.agents: dict[str, dict] = {}
         self.hb_states: dict[str, str] = {}
@@ -263,8 +265,10 @@ def thresholds_from_opa(opa: OpaServer) -> dict:
 
 def run_one(opa: OpaServer, sc: Scenario, *, mode: str, strategy: str = "S5", seed: int = 0,
             thresholds: dict | None = None, risk_overrides: dict | None = None,
-            params_override: dict | None = None) -> RunResult:
-    rn = Runner(opa, mode, strategy, thresholds or thresholds_from_opa(opa))
+            params_override: dict | None = None, telemetry_overrides: dict | None = None) -> RunResult:
+    """telemetry_overrides: TelemetryConfig fields to change, e.g. {"heartbeat_missing_s": 30} (E4b)."""
+    tcfg = TelemetryConfig(**telemetry_overrides) if telemetry_overrides else None
+    rn = Runner(opa, mode, strategy, thresholds or thresholds_from_opa(opa), tcfg)
     if risk_overrides:
         import json
         rn.lab.r.set(keys.CONFIG_RISK, json.dumps(risk_overrides))

@@ -202,6 +202,8 @@ def build_signals(r, sid: str, now: float, cfg: TelemetryConfig, *,
         "device_managed": dev.get("managed") == "1",
         "device_compliant": dev.get("compliant") == "1",
         "heartbeat": heartbeat_state(dev, now, cfg) if dev_id else "NONE",
+        "heartbeat_age_s": (max(0.0, now - float(dev["last_heartbeat"]))
+                            if dev.get("last_heartbeat") else 1e9),
         "device_mismatch": (req_dev or "-") != bound,
         "concurrent_contexts": n_ctx,
         "ua_changed": s.get("first_ua", "") != s.get("last_ua", ""),

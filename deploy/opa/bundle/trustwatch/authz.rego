@@ -65,11 +65,40 @@ deny_reasons contains "device:noncompliant" if {
 	not input.device.compliant
 }
 
+heartbeat_missing_action := object.get(pol, "heartbeat_missing_action", "step_up")
+
 deny_reasons contains "device:heartbeat_missing" if {
 	mode_b
 	authenticated
 	object.get(req, "heartbeat", false)
-	input.device.heartbeat in {"MISSING", "NONE"}
+	input.device.heartbeat == "NONE"
+}
+
+deny_reasons contains "device:heartbeat_missing" if {
+	mode_b
+	authenticated
+	object.get(req, "heartbeat", false)
+	input.device.heartbeat == "MISSING"
+	heartbeat_missing_action == "deny"
+}
+
+# heartbeat_missing_action = "step_up" (default, ADR-7): a silent device agent is challenged, not refused.
+# Only an MFA done after the agent went silent, in the same bound context, answers it:
+# the user whose laptop slept recovers, malware that killed the agent has no second factor,
+# and an MFA from before the silence (still "fresh" for the risk band) does not count.
+step_up_reasons contains "device:heartbeat_missing" if {
+	mode_b
+	authenticated
+	object.get(req, "heartbeat", false)
+	input.device.heartbeat == "MISSING"
+	heartbeat_missing_action == "step_up"
+	not mfa_after_silence
+}
+
+mfa_after_silence if {
+	loa >= 2
+	object.get(input.subject, "auth_age_s", 1e9) < object.get(input.device, "heartbeat_age_s", 0)
+	not object.get(input, ["risk", "binding_broken"], false)
 }
 
 # ------------------------------------------------------------ risk (mode B)

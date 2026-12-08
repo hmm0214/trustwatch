@@ -41,6 +41,7 @@ Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml
 - **E3 sweep:** cách gộp {weighted, weighted_max} × làm mượt {đối xứng, bất đối xứng} × α {0,2; 0,4; 0,6; 0,8} × mức ngưỡng s {40, 45, 50, 55, 60}, cộng 4 bộ trọng số (thay từng bộ một), 10 seed.
 - **E3 strategies:** S1–S5 × 20 kịch bản × 20 seed (logic). Ở mức live, đo MTTE và độ trễ cho S1, S4, S5.
 - **E4 (thiếu dữ liệu):** B3, A5b với độ dài mất heartbeat 10–180 s (sweep tham số `silence`/`gap`).
+- **E4b (ngưỡng MISSING):** `heartbeat_missing_s` ∈ {20, 30, 45, 60, 90} × độ dài mất heartbeat g ∈ {10, 20, 30, 45, 60, 90, 120} s, A5b và B3s (B3 với bob, LoA2, đọc `sensitive`), 20 seed, so sánh hành động `deny` và `step_up`.
 
 ## 6. Thống kê
 - Tỉ lệ: khoảng tin cậy Wilson 95 %.

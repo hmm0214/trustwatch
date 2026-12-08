@@ -31,6 +31,7 @@
     "restrict_max_sensitivity": 0,
     "step_up_fresh_s": 300,
     "step_up_acr": "gold",
+    "heartbeat_missing_action": "step_up",
     "requirements": {
       "sensitive": {"managed": true, "compliant": true, "heartbeat": true, "min_loa": 2},
       "admin": {"managed": true, "compliant": true, "heartbeat": true, "min_loa": 2}

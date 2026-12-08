@@ -138,7 +138,8 @@ def decide(d: Deps, *, claims: dict | None, token_error: str | None, res: Resour
         opa_input["device"] = {"registered": sig.get("device_registered", False),
                                "managed": sig.get("device_managed", False),
                                "compliant": sig.get("device_compliant", False),
-                               "heartbeat": sig.get("heartbeat", "NONE")}
+                               "heartbeat": sig.get("heartbeat", "NONE"),
+                               "heartbeat_age_s": sig.get("heartbeat_age_s", 1e9)}
         opa_input["session"] = {"revoked": False,
                                 "restricted_max": int(restricted) if restricted is not None else None}
 

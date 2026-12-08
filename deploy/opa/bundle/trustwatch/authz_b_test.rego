@@ -103,8 +103,10 @@ test_fresh_bound_step_up_lifts_restriction if {
 }
 
 test_step_up_does_not_lift_restriction_when_binding_broken if {
-	inp := object.union(b(fresh_bob, "internal", risk(10), good_device, {"revoked": false, "restricted_max": 0}),
-		{"risk": {"score": 10, "override": null, "binding_broken": true}})
+	inp := object.union(
+		b(fresh_bob, "internal", risk(10), good_device, {"revoked": false, "restricted_max": 0}),
+		{"risk": {"score": 10, "override": null, "binding_broken": true}},
+	)
 	r := authz.result with input as inp
 	r.decision == "STEP_UP"
 }
@@ -148,4 +150,52 @@ test_session_policy if {
 	session.action == "restrict" with input as {"risk": risk(70)}
 	session.action == "revoke" with input as {"risk": risk(85)}
 	session.action == "revoke" with input as {"risk": {"score": 10, "override": "session_revoked"}}
+}
+
+# ---- heartbeat MISSING: step_up (default, ADR-7) or deny (E4b comparison)
+silent_device(age) := object.union(good_device, {"heartbeat": "MISSING", "heartbeat_age_s": age})
+
+step_up_policy := object.union(data.trustwatch.policy, {"heartbeat_missing_action": "step_up"})
+
+deny_policy := object.union(data.trustwatch.policy, {"heartbeat_missing_action": "deny"})
+
+test_missing_heartbeat_challenged_by_default if {
+	d(b(bob, "sensitive", risk(0), silent_device(90), ok_sess)) == "STEP_UP"
+}
+
+test_missing_heartbeat_deny_option if {
+	d(b(bob, "sensitive", risk(0), silent_device(90), ok_sess)) == "DENY" with data.trustwatch.policy as deny_policy
+}
+
+test_missing_heartbeat_ignored_for_internal if {
+	d(b(bob, "internal", risk(0), silent_device(90), ok_sess)) == "ALLOW"
+}
+
+test_missing_heartbeat_step_up_option if {
+	x := authz.result with input as b(bob, "sensitive", risk(0), silent_device(90), ok_sess)
+		with data.trustwatch.policy as step_up_policy
+	x.decision == "STEP_UP"
+	"device:heartbeat_missing" in x.reasons
+}
+
+test_mfa_after_silence_answers_the_step_up if {
+	fresh := object.union(bob, {"auth_age_s": 20})
+	d(b(fresh, "sensitive", risk(0), silent_device(90), ok_sess)) == "ALLOW" with data.trustwatch.policy as step_up_policy
+}
+
+test_mfa_before_silence_does_not_count if {
+	# MFA 120 s ago is still "fresh" for the risk band, but the agent went silent 90 s ago
+	older := object.union(bob, {"auth_age_s": 120})
+	d(b(older, "sensitive", risk(0), silent_device(90), ok_sess)) == "STEP_UP" with data.trustwatch.policy as step_up_policy
+}
+
+test_mfa_after_silence_needs_intact_binding if {
+	fresh := object.union(bob, {"auth_age_s": 20})
+	broken := {"score": 0, "override": null, "binding_broken": true}
+	d(b(fresh, "sensitive", broken, silent_device(90), ok_sess)) == "STEP_UP" with data.trustwatch.policy as step_up_policy
+}
+
+test_no_device_still_denied_with_step_up_option if {
+	none := object.union(good_device, {"heartbeat": "NONE"})
+	d(b(bob, "sensitive", risk(0), none, ok_sess)) == "DENY" with data.trustwatch.policy as step_up_policy
 }

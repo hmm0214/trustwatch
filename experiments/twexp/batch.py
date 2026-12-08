@@ -37,6 +37,8 @@ def _init_worker():
     _W["scenarios"] = {s.id: s for s in load_all()}
     _W["default_thr"] = thresholds_from_opa(_W["opa"])
     _W["cur_thr"] = dict(_W["default_thr"])
+    _W["default_policy"] = _W["opa"].c.get("/v1/data/trustwatch/policy").json()["result"]
+    _W["cur_policy"] = {}                 # policy keys currently overridden in this worker
 
 
 def _run_task(task: dict) -> dict:
@@ -47,9 +49,14 @@ def _run_task(task: dict) -> dict:
     if thr != _W["cur_thr"]:
         opa.put_policy_data("thresholds", thr)
         _W["cur_thr"] = dict(thr)
+    want = task.get("policy") or {}       # other policy data, e.g. {"heartbeat_missing_action": "step_up"}
+    if want != _W["cur_policy"]:
+        for k in set(want) | set(_W["cur_policy"]):
+            opa.put_policy_data(k, want.get(k, _W["default_policy"].get(k)))
+        _W["cur_policy"] = dict(want)
     res = run_one(opa, _W["scenarios"][task["scenario"]], mode=task["mode"], strategy=task.get("strategy", "S5"),
                   seed=task["seed"], thresholds=thr, risk_overrides=task.get("risk"),
-                  params_override=task.get("params_override"))
+                  params_override=task.get("params_override"), telemetry_overrides=task.get("telemetry"))
     d = res.to_dict()
     o = outcome(d)
     o["config"] = task.get("config", "default")

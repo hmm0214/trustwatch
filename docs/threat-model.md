@@ -12,7 +12,7 @@
 | T1 | Biết hoặc đoán được mật khẩu, **không** có yếu tố thứ hai | A1 | Chế độ A: MFA lúc đăng nhập. Chế độ B: lần sai trước đó làm tăng rủi ro định danh, cộng LoA tối thiểu của tài nguyên, dẫn tới step-up mà kẻ tấn công không qua được |
 | T2 | Lấy được bearer token (XSS, máy bị nhiễm, log lộ token), dùng từ thiết bị/mạng khác | A2, A4 | Proof sở hữu thiết bị (HMAC) thất bại nên tính là device mismatch; thêm đổi vùng mạng/UA; dẫn tới STEP_UP, RESTRICT hoặc REVOKE |
 | T3 | Phát lại token trong khi nạn nhân vẫn đang dùng | A3 | Phát hiện ngữ cảnh chồng lấn thời gian, dẫn tới override `token_replay_confirmed`; REVOKE, deny-list, và xoá phiên Keycloak |
-| T4 | Làm suy giảm thiết bị (tắt firewall, tắt agent) | A5, A5b | ABAC: compliant/heartbeat cho sensitivity ≥ 2; quét heartbeat (S5) |
+| T4 | Làm suy giảm thiết bị (tắt firewall, tắt agent) | A5, A5b | ABAC: compliant/heartbeat cho sensitivity ≥ 2 (heartbeat MISSING đòi MFA sau lúc im lặng, ADR-7); quét heartbeat (S5) |
 | T5 | Mã độc chạy trong phiên hợp lệ, gửi request tự động | A6 | Tốc độ request + chuỗi 403, dẫn tới RESTRICT (chỉ public) + STEP_UP mà mã độc không trả lời được (ADR-3) |
 | T6 | Người trong tổ chức có đủ thông tin đăng nhập nhưng dùng thiết bị không được quản lý | A7 | ABAC `managed` cho sensitive/admin |
 | T7 | Mã độc trong phiên hợp lệ, tốc độ như người | A8 | **Không chống được** với tập tín hiệu hiện có (giới hạn, xem §4) |

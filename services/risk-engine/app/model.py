@@ -34,6 +34,7 @@ class Signals:
     device_managed: bool = True
     device_compliant: bool = True
     heartbeat: Heartbeat = "FRESH"
+    heartbeat_age_s: float = 0.0           # informational (policy input), not scored
     device_mismatch: bool = False          # request device != device bound to session
     # session
     concurrent_contexts: int = 1           # distinct (device, ip) pairs in window

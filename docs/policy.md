@@ -6,12 +6,12 @@ Policy nằm ở `deploy/opa/bundle/trustwatch/`: `authz.rego` là quyết đị
 
 | # | Điều kiện | Quyết định | HTTP tại PEP | Hành động phiên |
 |---|---|---|---|---|
-| 1 | Tài nguyên lạ, chưa đăng nhập, sai role, hoặc (chế độ B) vi phạm ABAC thiết bị: unmanaged / noncompliant / heartbeat MISSING với tài nguyên yêu cầu | DENY | 403 (401 nếu chưa đăng nhập) | – |
+| 1 | Tài nguyên lạ, chưa đăng nhập, sai role, hoặc (chế độ B) vi phạm ABAC thiết bị: unmanaged / noncompliant / không có thiết bị gắn với phiên (heartbeat NONE) với tài nguyên yêu cầu | DENY | 403 (401 nếu chưa đăng nhập) | – |
 | 2 | sid trong deny-list, critical override, hoặc R_t ≥ revoke (85) | REVOKE | 401 | revoke |
 | 3 | Phiên đang bị hạn chế (R_t ≥ restrict 70 hoặc cờ `tw:restricted`) và tài nguyên ≤ trần (0 = public) **hoặc** step-up còn mới và ràng buộc phiên còn nguyên, và không có từ chối theo R_eff | RESTRICT (cho qua) | 200 | restrict |
 | 3b | Phiên đang bị hạn chế, vượt trần | STEP_UP | 401 + `insufficient_user_authentication` | restrict |
 | 4 | R_eff ≥ restrict (70) | DENY (riêng request này) | 403 | – |
-| 5 | LoA thấp hơn `min_loa` của tài nguyên, hoặc R_eff ≥ step_up (50) mà không có step-up còn mới | STEP_UP | 401, `acr_values="gold"`, `max_age=0` (RFC 9470) | – |
+| 5 | LoA thấp hơn `min_loa` của tài nguyên; R_eff ≥ step_up (50) mà không có step-up còn mới; hoặc heartbeat MISSING với tài nguyên yêu cầu mà chưa có MFA sau lúc thiết bị im lặng (ADR-7) | STEP_UP | 401, `acr_values="gold"`, `max_age=0` (RFC 9470) | – |
 | 6 | R_eff ≥ monitor (30) | MONITOR (cho qua, gắn cờ) | 200 | – |
 | 7 | Còn lại | ALLOW | 200 | – |
 
@@ -46,7 +46,13 @@ Hiệu lực được kiểm chứng bằng request thăm dò (probe) bị PEP c
 OPA lỗi hoặc không trả lời thì DENY (`pdp:unavailable`). PA không gọi được khi cần REVOKE thì ADS tự ghi deny-list vào Redis, để PEP vẫn chặn được request kế tiếp.
 
 ### ADR-5: Thiếu dữ liệu ≠ tấn công
-Heartbeat STALE chỉ cộng 15 điểm. MISSING cộng 45 điểm và chặn tài nguyên có yêu cầu heartbeat (sensitivity ≥ 2), nhưng không bao giờ REVOKE. Lý do: agent tắt, máy ngủ hay mất mạng là chuyện thường ngày; nếu thu hồi phiên thì tỉ lệ FP sẽ không chấp nhận được (B3).
+Heartbeat STALE chỉ cộng 15 điểm. MISSING cộng 45 điểm và đòi MFA lại cho tài nguyên có yêu cầu heartbeat (sensitivity ≥ 2, xem ADR-7), nhưng không bao giờ REVOKE. Lý do: agent tắt, máy ngủ hay mất mạng là chuyện thường ngày; nếu thu hồi phiên thì tỉ lệ FP sẽ không chấp nhận được (B3).
 
 ### ADR-6: Cửa sổ "MFA còn mới" chỉ áp dụng khi ràng buộc phiên còn nguyên (phát hiện thiết kế 4)
 Miễn dải step-up trong 300 s sau MFA là hợp lý cho người dùng thật. Nhưng nếu không kiểm ràng buộc, kẻ tấn công lấy được token vừa MFA sẽ được miễn luôn. Vì vậy chỉ miễn khi `binding_broken` = false.
+
+### ADR-7: Heartbeat MISSING với tài nguyên nhạy cảm thì đòi MFA lại, không chặn cứng (E4b)
+- **Bối cảnh:** E4 tìm ra cửa sổ mù bằng đúng ngưỡng `heartbeat_missing_s` (60 s). E4b quét ngưỡng này (20–90 s) với cả hai phía cùng đọc `sensitive`: A5b (mã độc tắt agent) và B3s (laptop của bob ngủ rồi làm việc tiếp). Khi heartbeat MISSING dẫn tới DENY, cửa sổ mù của kẻ tấn công và khoảng chịu đựng của người dùng thật luôn trùng nhau (cùng một tín hiệu), nên chỉnh ngưỡng chỉ dời điểm đánh đổi: ngưỡng T thì người dùng mất heartbeat lâu hơn T bị chặn 100 %.
+- **Quyết định:** heartbeat MISSING với tài nguyên có yêu cầu heartbeat dẫn tới STEP_UP (`policy.heartbeat_missing_action = "step_up"`). Chỉ một lần MFA **sau** lúc thiết bị im lặng (`auth_age_s < heartbeat_age_s`) và trong ngữ cảnh còn ràng buộc (`binding_broken` = false) mới gỡ được. MFA trước lúc im lặng, dù còn "mới" theo ADR-6, không tính. Thiết bị không gắn với phiên (NONE) vẫn bị DENY.
+- **Hệ quả:** ở mọi ngưỡng 20–90 s, kẻ tấn công bị chặn y như khi DENY (không có yếu tố thứ hai), còn người dùng thật không bị chặn lần nào ở mọi độ dài mất heartbeat tới 120 s; cái giá là một lần nhập OTP khi mất heartbeat lâu hơn ngưỡng. Cùng nguyên tắc với ADR-3. E2 mức logic chạy lại với mặc định mới cho kết quả giống hệt từng ô số (không kịch bản E2 nào chạm tới nhánh này). Test OPA: `test_mfa_before_silence_does_not_count`, `test_mfa_after_silence_answers_the_step_up`.
+- **Còn mở:** ngưỡng vẫn giữ 60 s. Hạ ngưỡng thu hẹp cửa sổ mù (T = 20 s còn ≤ 10 s) nhưng thêm một lần OTP cho mỗi lần mất heartbeat lâu hơn T; chọn khi chốt giao thức. `deny` vẫn chọn được để so sánh (`run_e4.py --hb-action deny`).
