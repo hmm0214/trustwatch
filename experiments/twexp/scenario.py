@@ -122,8 +122,14 @@ def substitute(obj, vals: dict):
     return obj
 
 
-def instantiate(sc: Scenario, seed: int, fast: bool = False) -> tuple[dict, list]:
-    """Concrete (params, steps) for one run."""
+def instantiate(sc: Scenario, seed: int, fast: bool = False,
+                override: dict | None = None) -> tuple[dict, list]:
+    """Concrete (params, steps) for one run. `override` fixes some params (E4 sweeps one
+    duration); the others are still drawn from the seed, so runs stay paired."""
     rng = random.Random(f"{sc.id}:{seed}")
     params = sample_params(sc.params, rng, fast)
+    for k, v in (override or {}).items():
+        if k not in params:
+            raise ValueError(f"{sc.id}: no param '{k}' to override")
+        params[k] = v
     return params, substitute(sc.steps, params)

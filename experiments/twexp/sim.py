@@ -147,8 +147,8 @@ class Runner:
                                          "source": "pa"})
 
     # ---------------------------------------------------------------- steps
-    def run(self, sc: Scenario, seed: int) -> RunResult:
-        params, steps = instantiate(sc, seed)
+    def run(self, sc: Scenario, seed: int, override: dict | None = None) -> RunResult:
+        params, steps = instantiate(sc, seed, override=override)
         self.res = RunResult(sc.id, sc.label, self.mode, self.strategy if self.mode == "B" else "-",
                              seed, params, t_start=self.lab.clock())
         try:
@@ -262,9 +262,10 @@ def thresholds_from_opa(opa: OpaServer) -> dict:
 
 
 def run_one(opa: OpaServer, sc: Scenario, *, mode: str, strategy: str = "S5", seed: int = 0,
-            thresholds: dict | None = None, risk_overrides: dict | None = None) -> RunResult:
+            thresholds: dict | None = None, risk_overrides: dict | None = None,
+            params_override: dict | None = None) -> RunResult:
     rn = Runner(opa, mode, strategy, thresholds or thresholds_from_opa(opa))
     if risk_overrides:
         import json
         rn.lab.r.set(keys.CONFIG_RISK, json.dumps(risk_overrides))
-    return rn.run(sc, seed)
+    return rn.run(sc, seed, params_override)

@@ -48,7 +48,8 @@ def _run_task(task: dict) -> dict:
         opa.put_policy_data("thresholds", thr)
         _W["cur_thr"] = dict(thr)
     res = run_one(opa, _W["scenarios"][task["scenario"]], mode=task["mode"], strategy=task.get("strategy", "S5"),
-                  seed=task["seed"], thresholds=thr, risk_overrides=task.get("risk"))
+                  seed=task["seed"], thresholds=thr, risk_overrides=task.get("risk"),
+                  params_override=task.get("params_override"))
     d = res.to_dict()
     o = outcome(d)
     o["config"] = task.get("config", "default")
