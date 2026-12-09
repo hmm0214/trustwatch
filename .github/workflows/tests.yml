@@ -1,0 +1,26 @@
+name: tests
+# Every test that needs no Docker: Risk Engine, Session Controller, ADS and twcommon unit tests,
+# OPA policy tests, and the logic-level attack/benign scenarios (real OPA server, fake Redis, simulated clock).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install OPA 1.0.0
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o .tools/opa https://github.com/open-policy-agent/opa/releases/download/v1.0.0/opa_linux_amd64_static
+          chmod +x .tools/opa
+          .tools/opa version
+      - name: Run tests
+        env:
+          TW_OPA_BIN: .tools/opa
+        run: bash scripts/test-local.sh
