@@ -4,6 +4,7 @@
 #   Usage: scripts/demo.sh [scenario ...]     default: A2 (stolen token used from another device/network)
 #          scripts/demo.sh A2 B10 B1          suggested order: attack, then two legitimate sessions
 #   MODES="B" scripts/demo.sh B10 B1          only mode B
+#   MODES="A B+ B" scripts/demo.sh A2 B10     B+ = mode-B policy with MFA at login (fair control for A)
 #   PAUSE=1 scripts/demo.sh A2 B10 B1         wait for Enter before each scene (presenter mode)
 # Open Grafana (make obs, dashboard tw-session) beside it to show the risk score and revocation;
 # afterwards `make audit-demo` joins ADS decisions with PEP responses (scene 4).
@@ -50,9 +51,12 @@ EOF
 
 for MODE in $MODES; do
   echo
-  if [ "$MODE" = A ]; then echo "== Chế độ A: MFA khi đăng nhập + RBAC, tin tới khi token hết hạn"
-  else echo "== Chế độ B: xác thực liên tục dựa trên rủi ro"; fi
-  switch_mode "$MODE"
+  case "$MODE" in
+    A)  echo "== Chế độ A: MFA khi đăng nhập + RBAC, tin tới khi token hết hạn" ;;
+    B+) echo "== Chế độ B+: chính sách B, nhưng đăng nhập luôn MFA như A" ;;
+    *)  echo "== Chế độ B: xác thực liên tục dựa trên rủi ro" ;;
+  esac
+  switch_mode "${MODE%+}"                              # B+ runs on a mode-B stack
   for SC in "${SCENARIOS[@]}"; do
     [ "$PAUSE" = 1 ] && read -r -p "   [Enter] chạy $SC ở chế độ $MODE " _ </dev/tty
     echo "-- $SC (chế độ $MODE)"
