@@ -3,9 +3,16 @@
 Đề cương yêu cầu chốt kịch bản, số lần lặp, mẫu số và mốc thời gian **trước** khi chạy chính thức. Bản này đang là **nháp**. Khi chốt, ghi commit hash vào mục 8. Từ thời điểm đó, mọi thay đổi về mô hình, policy hay kịch bản phải ghi thành "sai lệch so với protocol" trong luận văn.
 
 ## 1. Câu hỏi nghiên cứu
-- **RQ1.** So với baseline "xác thực một lần + RBAC, tin tới khi hết hạn" (chế độ A), xác thực liên tục dựa trên rủi ro (chế độ B) có phát hiện và ngăn chặn tốt hơn các tấn công sau đăng nhập không, và đánh đổi bằng bao nhiêu gián đoạn/friction cho người dùng hợp lệ?
-- **RQ2.** Kết quả nhạy thế nào với cách gộp điểm, làm mượt (α, đối xứng/bất đối xứng), ngưỡng và trọng số?
-- **RQ3.** Chiến lược tái đánh giá (S1–S5) ảnh hưởng thế nào tới thời gian phát hiện/thực thi và chi phí tính toán?
+Nguyên văn đề cương đã duyệt (27D1-KL-CNTT01):
+
+- **RQ1 – Hiệu quả an ninh:** Một hệ thống Zero Trust sử dụng nhiều tín hiệu ngữ cảnh có phát hiện và ngăn chặn session hijacking/token replay hiệu quả hơn mô hình xác thực một lần kết hợp MFA truyền thống hay không?
+- **RQ2 – Risk Engine:** Làm thế nào kết hợp Identity, Device, Session Behavior và Network Context thành Risk Score có thể giải thích được, đồng thời hạn chế False Positive?
+- **RQ3 – Security-Usability-Performance Trade-off:** Tần suất tái đánh giá và ngưỡng Risk Score ảnh hưởng như thế nào đến khả năng phát hiện tấn công, độ trễ hệ thống và số lần người dùng bị yêu cầu MFA không cần thiết?
+
+Cách đo trong khoá luận:
+- RQ1: chế độ A (xác thực một lần + MFA lúc đăng nhập + RBAC, tin tới khi hết hạn) so với chế độ B (đánh giá lại liên tục dựa trên rủi ro) và đối chứng B+ (B nhưng MFA lúc đăng nhập như A); session hijacking (A2, A4) và token replay (A3) báo cáo riêng, cùng các kịch bản tấn công khác; đo kèm gián đoạn và số lần hỏi MFA của phiên hợp lệ (E2).
+- RQ2: so sánh hai cách gộp (`weighted`, `weighted_max`), hai kiểu làm mượt, trọng số; ROC/AUC; bỏ từng nhóm tín hiệu; mọi quyết định kèm danh sách luật đóng góp; False Positive = phiên hợp lệ bị gián đoạn và báo động nhầm (E3 sweep, roc, ablation; E4).
+- RQ3: ngưỡng Risk Score (sweep s, E3) và tần suất tái đánh giá (chiến lược S1–S5, E3 strategies) đối chiếu với tỉ lệ phát hiện/ngăn chặn, MTTD/MTTE, độ trễ ADS và phía client, CPU/RAM (test tải RQ3), và số lần step-up do rủi ro trên phiên hợp lệ (MFA không cần thiết).
 
 ### Giả thuyết (chốt cùng protocol; Chương 5 báo chấp nhận hay bác bỏ)
 - **H1 (RQ1):** Prevention@PEP của B cao hơn A (McNemar chính xác, α = 0,05), trong khi FPR gián đoạn của B không cao hơn A và số lần hỏi MFA/100 phiên của B không cao hơn A.
