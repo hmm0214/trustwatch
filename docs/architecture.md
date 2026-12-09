@@ -1,15 +1,16 @@
 # Kiến trúc TrustWatch
 
 ## Ánh xạ NIST SP 800-207
-| Vai trò NIST | Thành phần | Trạng thái |
+| Vai trò NIST | Thành phần | Mã nguồn |
 |---|---|---|
-| Identity / PIP-Identity | Keycloak 26 (realm `trustwatch`), events LOGIN/LOGIN_ERROR | tuần 1 |
-| PEP | Nginx `auth_request` (`deploy/nginx/nginx.conf`) | tuần 1 |
-| PE – quyết định | OPA `trustwatch.authz` (`deploy/opa/bundle`) | tuần 1 (RBAC) |
-| PE – tính rủi ro | `risk-engine` | tuần 4 |
-| PA | `ads` (điều phối) + `session-controller` (thu hồi) | ads tuần 1, SC tuần 3 |
-| PIP-Device / Network / Session | `device-service` + agent, zone theo CIDR, Redis | tuần 3 |
-| Resource | `demo-app` (chỉ có trên mạng internal) | tuần 1 |
+| Identity / PIP-Identity | Keycloak 26 (realm `trustwatch`), events LOGIN/LOGIN_ERROR, LoA1/LoA2 qua ACR | `deploy/keycloak/` |
+| PEP | Nginx `auth_request` | `deploy/nginx/nginx.conf` |
+| PE – quyết định | OPA `trustwatch.authz` (RBAC ở chế độ A; ABAC + dải rủi ro ở chế độ B) | `deploy/opa/bundle/` |
+| PE – tính rủi ro | `risk-engine` | `services/risk-engine/` |
+| PA | `ads` (điều phối) + `session-controller` (hạn chế, thu hồi) | `services/ads/`, `services/session-controller/` |
+| PIP-Device / Network / Session | `device-service` + agent, zone theo CIDR, telemetry phiên trong Redis | `services/device-service/`, `libs/twcommon/` |
+| Resource | `demo-app` (chỉ có trên mạng internal) | `services/demo-app/` |
+| Audit | `audit-collector` → Postgres, Prometheus, Grafana | `services/audit-collector/`, `deploy/grafana/` |
 
 ## Ranh giới tin cậy và mạng
 - `internal` (Docker `internal: true`): gồm ADS, OPA, Redis, Postgres, demo-app. Không có port publish, không có đường ra ngoài.
@@ -18,7 +19,7 @@
 - Vùng mạng được xác định từ IP nguồn thật (`$remote_addr`). Hệ thống không tin header X-Forwarded-For.
 
 ## Luồng một request
-1. Client gửi request với `Authorization: Bearer <JWT>` (và `X-Device-Id` từ tuần 3) tới PEP.
+1. Client gửi request với `Authorization: Bearer <JWT>` (ở chế độ B kèm `X-Device-Id` và `X-Device-Proof`) tới PEP.
 2. PEP chặn đường dẫn mã hoá hoặc có `../` (trả 400), rồi gửi subrequest `/_authz` tới ADS.
 3. ADS kiểm chữ ký JWT (JWKS), `iss`, `aud=trustwatch-api`, `exp`, rồi xác định tài nguyên theo prefix dài nhất trên path đã chuẩn hoá.
 4. ADS gửi input `{subject, resource, context}` tới OPA và nhận `{decision, reasons[]}`.

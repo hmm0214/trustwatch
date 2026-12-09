@@ -93,7 +93,7 @@ Requires a Linux host or VM with Docker Engine and Compose v2 (tested on Ubuntu 
 make up          # create .env from .env.example, build and start the stack, wait for health checks
 make test        # OPA unit tests + end-to-end tests through the gateway
 make obs         # Prometheus + Grafana on http://<host>:3000
-make demo SCENARIOS="A2 B10 B1"   # each scenario in mode A, then in mode B
+make demo SCENARIOS="A2 B10 B1"   # each scenario in mode A, then in mode B (MODES="A B+ B" adds the control)
 make audit-demo  # ADS decisions joined with gateway responses
 make reset       # wipe all state and rebuild
 ```
