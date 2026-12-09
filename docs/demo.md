@@ -18,7 +18,7 @@ Thời gian tham khảo khi stack đã chạy sẵn: `scripts/demo.sh A2 B10 B1`
 | 2b | A3 ở chế độ B (tuỳ chọn, 40 s) | `MODES=B scripts/demo.sh A3` | Token bị dùng đồng thời từ hai nơi: override 100, **REVOKE**; mọi request sau đó (của cả kẻ tấn công lẫn người dùng) bị 401, người dùng thật phải đăng nhập lại |
 | 3 | B10, B1 ở chế độ B | (tiếp tục script) | B10 hỏi MFA đúng một lần; B1 không hỏi lần nào. Chế độ A hỏi MFA mỗi lần đăng nhập |
 | 4 | Audit | `make audit-demo` | Mỗi quyết định ADS có lý do và điểm rủi ro, nối với mã HTTP của PEP qua `request_id`; dòng thời gian cho thấy từng tín hiệu PIP (`ip_changed`, `device_mismatch`, ...) làm rủi ro tăng; 0 lệch, 0 lỗi 5xx |
-| 3b | A2 ở chế độ B+ (tuỳ chọn, khi bị hỏi "B lợi vì đăng nhập không MFA?") | `MODES="B+" scripts/demo.sh A2` | Cùng MFA lúc đăng nhập như A, vẫn chặn 3/3: phần chặn đến từ đánh giá liên tục (ADR-6: MFA chỉ được tính khi ràng buộc phiên còn nguyên), không phải từ chính sách đăng nhập |
+| 3b | A2 ở chế độ B+ (tuỳ chọn: tách tác động của MFA lúc đăng nhập) | `MODES="B+" scripts/demo.sh A2` | Cùng MFA lúc đăng nhập như A, vẫn chặn 3/3: phần chặn đến từ đánh giá liên tục (ADR-6: MFA chỉ được tính khi ràng buộc phiên còn nguyên), không phải từ chính sách đăng nhập |
 | 5 | Giới hạn | A8 trong `docs/threat-model.md` | Mã độc chậm trên thiết bị hợp lệ không bị phát hiện; hạ ngưỡng thì báo động nhầm 36 % |
 | Kết | Số liệu | `experiments/results/e2-live-abbplus-20261209/` | Ngăn chặn A 20 % so với B+ 90 % ở cùng số lần hỏi MFA (110/100 phiên); B giữ 90 % với 26 MFA/100 phiên; FPR 0/50 cả ba |
 

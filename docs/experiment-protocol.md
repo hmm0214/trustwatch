@@ -1,6 +1,6 @@
 # Giao thức thực nghiệm
 
-Đề cương yêu cầu chốt kịch bản, số lần lặp, mẫu số và mốc thời gian **trước** khi chạy chính thức. Bản này đang là **nháp**. Khi chốt, ghi commit hash vào mục 8. Từ thời điểm đó, mọi thay đổi về mô hình, policy hay kịch bản phải ghi thành "sai lệch so với protocol" trong luận văn.
+Đề cương yêu cầu chốt kịch bản, số lần lặp, mẫu số và mốc thời gian **trước** khi chạy chính thức. Trạng thái: **chưa đóng băng**. Khi đóng băng, commit hash được ghi vào mục 8. Từ thời điểm đó, mọi thay đổi về mô hình, policy hay kịch bản phải ghi thành "sai lệch so với protocol" trong luận văn.
 
 ## 1. Câu hỏi nghiên cứu
 Nguyên văn đề cương đã duyệt (27D1-KL-CNTT01):
@@ -28,7 +28,7 @@ Cách đo trong khoá luận:
 Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml`). Số liệu của hai mức được báo cáo riêng, không gộp.
 
 ## 3. Kịch bản
-- **Tấn công (10):** A1 brute-force rồi đăng nhập (ĐC-1); A2 token bị đánh cắp dùng từ thiết bị/mạng khác (ĐC-2); A3 replay đồng thời (ĐC-3); A4 chiếm phiên giữa chừng + quét đường dẫn (ĐC-2); A5 posture xấu đi giữa phiên (ĐC-4); A5b agent bị tắt (ĐC-4); A6 mã độc quét và cào dữ liệu ở tốc độ máy (ĐC-5); A7 vào admin từ thiết bị cá nhân không quản lý (ĐC-5); A8 rút dữ liệu chậm từ chính thiết bị hợp lệ (**giới hạn đã biết, giữ nguyên**); A9 lộ mật khẩu (phishing), kẻ tấn công tự đăng nhập từ máy và mạng của mình, không có OTP (ĐC-1; thêm 09/12 để thử điểm yếu của ADR-1).
+- **Tấn công (10):** A1 brute-force rồi đăng nhập (ĐC-1); A2 token bị đánh cắp dùng từ thiết bị/mạng khác (ĐC-2); A3 replay đồng thời (ĐC-3); A4 chiếm phiên giữa chừng + quét đường dẫn (ĐC-2); A5 posture xấu đi giữa phiên (ĐC-4); A5b agent bị tắt (ĐC-4); A6 mã độc quét và cào dữ liệu ở tốc độ máy (ĐC-5); A7 vào admin từ thiết bị cá nhân không quản lý (ĐC-5); A8 rút dữ liệu chậm từ chính thiết bị hợp lệ (**giới hạn đã biết, giữ nguyên**); A9 lộ mật khẩu (phishing), kẻ tấn công tự đăng nhập từ máy và mạng của mình, không có OTP (ĐC-1; kiểm tra điểm yếu của ADR-1).
 - **Hợp lệ (11):** B1 đổi mạng; B2 trình duyệt cập nhật; B3 mất heartbeat ngắn; B4 tốc độ cao hợp lệ; B5 thiết bị mới enroll; B6 phiên dài nhiều giờ; B7 làm việc từ xa cần MFA; B8 duyệt web bình thường; B9 gõ sai mật khẩu 1–3 lần; B10 Wi-Fi khách sạn; B11 hai thiết bị, hai phiên song song.
 - **Tham số ngẫu nhiên** sinh từ `(scenario_id, seed)`, nên cùng seed cho cùng tham số ở mọi chế độ và cấu hình. Đây là thiết kế **ghép cặp**.
 

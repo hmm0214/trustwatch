@@ -26,7 +26,7 @@ class TelemetryConfig:
     deny_window_s: float = 60.0
     login_fail_window_s: float = 600.0
     heartbeat_stale_s: float = 15.0
-    heartbeat_missing_s: float = 30.0      # ADR-7 (09/12): 6 missed beats at the agent's 5 s interval
+    heartbeat_missing_s: float = 30.0      # ADR-7: 6 missed beats at the agent's 5 s interval
     retention_s: float = 3600.0
     velocity_event_threshold: int = 25      # requests per velocity window -> "high_velocity" event
     deny_burst_event_threshold: int = 5     # denials per deny window -> "deny_burst" event

@@ -27,7 +27,7 @@ check_no_5xx() {   # a 5xx means the PEP could not ask the ADS: the run measured
 dirs=(${EXTRA_DIRS:-})                                  # earlier valid run dirs to join with
 FIRST_SEED="${FIRST_SEED:-0}"
 # One directory per (seed, mode), written as *.partial and renamed only when complete, so an
-# interrupted run (the VM was stopped from outside twice on 07/12) loses only that pair:
+# interrupted run (e.g. the VM is stopped from outside) loses only that pair:
 # rerun with FIRST_SEED=<seed> and EXTRA_DIRS="<completed dirs>".
 for seed in $(seq "$FIRST_SEED" $((FIRST_SEED + SEEDS - 1))); do
   for MODE in ${MODES:-A B}; do
