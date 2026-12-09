@@ -1,5 +1,7 @@
 # TrustWatch
 
+[![tests](https://github.com/hmm0214/trustwatch/actions/workflows/tests.yml/badge.svg)](https://github.com/hmm0214/trustwatch/actions/workflows/tests.yml)
+
 **Zero Trust access control with risk-based continuous authentication for web APIs.**
 
 Logging in once, even with MFA, should not mean trusting a session until its token expires. TrustWatch re-evaluates every authenticated session from identity, device, session and network signals. When the risk changes, it changes the access decision mid-session: ALLOW → MONITOR → STEP-UP MFA → RESTRICT → REVOKE. The enforcement point applies that decision on the very next request.
@@ -100,7 +102,7 @@ make reset       # wipe all state and rebuild
 
 To use a browser from another machine, add `<host-ip> app.tw.lab kc.tw.lab` to its hosts file. The lab users and their lab-only credentials are in [`clients/twlib/twlib/lab_users.py`](clients/twlib/twlib/lab_users.py).
 
-Tests that need no Docker (the Risk Engine, Session Controller, ADS and OPA unit tests, plus the logic-level scenarios) run with `scripts/test-local.sh` on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary.
+Tests that need no Docker (the Risk Engine, Session Controller, ADS and OPA unit tests, plus the logic-level scenarios) run with `scripts/test-local.sh` on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary. GitHub Actions runs the same suite on every push ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ## Reproducing the experiments
 
