@@ -40,7 +40,7 @@ Hiệu lực được kiểm chứng bằng request thăm dò (probe) bị PEP c
 ### ADR-3: RESTRICT = chỉ public cho tới khi step-up còn mới và còn ràng buộc (phát hiện thiết kế 7)
 - **Bối cảnh:** bản đầu cho phiên bị hạn chế truy cập tới sensitivity 1 và trả 403 khi vượt trần. Mô phỏng A6 cho thấy mã độc vẫn cào được dữ liệu `internal` sau khi đã bị hạn chế, còn người dùng thật nhận 403 mà không có cách nào tự gỡ.
 - **Quyết định:** trần = 0. Vượt trần thì trả STEP_UP (401) thay vì 403. Step-up còn mới (≤ 300 s), với ràng buộc phiên còn nguyên và không có từ chối theo R_eff, thì gỡ hạn chế. PA cũng xoá cờ khi thấy event `acr_changed`.
-- **Hệ quả:** người dùng thật phục hồi được bằng MFA; kẻ trộm token hay mã độc không có yếu tố thứ hai thì không. Sau thay đổi, chế độ B ngăn được 8/9 kịch bản tấn công ở mức logic; ngoại lệ là A8 (xem risk-model §7).
+- **Hệ quả:** người dùng thật phục hồi được bằng MFA; kẻ trộm token hay mã độc không có yếu tố thứ hai thì không. Sau thay đổi, chế độ B ngăn được 8/9 kịch bản tấn công ở mức logic (bộ kịch bản lúc đó, trước khi có A9; hiện là 9/10); ngoại lệ là A8 (xem risk-model §7).
 
 ### ADR-4: Fail-closed
 OPA lỗi hoặc không trả lời thì DENY (`pdp:unavailable`). PA không gọi được khi cần REVOKE thì ADS tự ghi deny-list vào Redis, để PEP vẫn chặn được request kế tiếp.
