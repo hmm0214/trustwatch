@@ -73,7 +73,7 @@ Switching mode is a single environment variable, so all modes run identical scen
 - OPA maps it to bands at 30/50/70/85 (monitor / step-up / restrict / revoke).
 - Every score carries the list of rules that produced it, so each decision can be explained.
 
-Details: [`docs/risk-model.md`](docs/risk-model.md), [`docs/policy.md`](docs/policy.md), [`docs/signals.md`](docs/signals.md), [`docs/threat-model.md`](docs/threat-model.md).
+Design decisions in English: [`docs/decisions.md`](docs/decisions.md). Details (in Vietnamese): [`docs/risk-model.md`](docs/risk-model.md), [`docs/policy.md`](docs/policy.md), [`docs/signals.md`](docs/signals.md), [`docs/threat-model.md`](docs/threat-model.md).
 
 ### Re-evaluation strategies
 
@@ -100,7 +100,7 @@ make reset       # wipe all state and rebuild
 
 To use a browser from another machine, add `<host-ip> app.tw.lab kc.tw.lab` to its hosts file. The lab users and their lab-only credentials are in [`clients/twlib/twlib/lab_users.py`](clients/twlib/twlib/lab_users.py).
 
-The 121 tests that need no Docker (58 unit tests for the Risk Engine, Session Controller, ADS, audit collector and shared library, 38 OPA policy tests, 25 logic-level attack and benign scenarios) run with `make test-local` (or `scripts/test-local.sh`) on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary. GitHub Actions runs `ruff` and the same suite on every push ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
+The 124 tests that need no Docker (61 unit tests for the Risk Engine, Session Controller, ADS, audit collector and shared library, 38 OPA policy tests, 25 logic-level attack and benign scenarios) run with `make test-local` (or `scripts/test-local.sh`) on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary. GitHub Actions runs `ruff` and the same suite on every push ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ## Reproducing the experiments
 
@@ -144,7 +144,7 @@ clients/      twlib (headless OIDC login, device agent, network zones), scenario
 tests/        end-to-end tests inside the lab network; logic-level scenario tests
 experiments/  experiment runners, statistics and reports; results/ holds the cited reports
 scripts/      stack helpers, demo, live experiments, load test
-docs/         design documents (in Vietnamese): architecture, risk model, policy, threat model, protocol
+docs/         design documents (in Vietnamese; English summary of the decisions in decisions.md)
 ```
 
 ## Tech stack
