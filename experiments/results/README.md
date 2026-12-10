@@ -8,7 +8,7 @@ Some folders are kept only as a record of how the results changed after a design
 
 | Question | Report | Level | What it shows |
 |---|---|---|---|
-| RQ1 | [`e2-live-abbplus-20261209`](e2-live-abbplus-20261209/report.md) | live, 5 seeds | Modes A, B and B+ on the full scenario set (10 attacks, 10 benign; B6 is logic-only). Prevention A 20 %, B 90 %, B+ 90 %; 0/50 disrupted sessions; MFA prompts per 100 sessions A 110, B 26, B+ 110 |
+| RQ1 | [`e2-live-abbplus-20261209`](e2-live-abbplus-20261209/report.md) | live, 5 seeds | Modes A, B and B+ on the full scenario set (10 attacks, 10 benign; B6 is logic-only). Prevention A 20%, B 90%, B+ 90%; 0/50 disrupted sessions; MFA prompts per 100 sessions A 110, B 26, B+ 110 |
 | RQ1 | [`e2-logic-abbplus-20261209`](e2-logic-abbplus-20261209/report.md) | logic, 30/50 seeds | Same comparison at logic level: 300 attack runs and 550 benign sessions per mode |
 | RQ2 | [`e3-roc-20261208`](e3-roc-20261208/report.md) | logic, 30 seeds | ROC / AUC of the two aggregations (H2) |
 | RQ2 | [`e3-ablation-20261208`](e3-ablation-20261208/report.md) | logic, 20 seeds | Removing one signal group at a time |

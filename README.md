@@ -1,7 +1,5 @@
 # TrustWatch
 
-[![tests](https://github.com/hmm0214/trustwatch/actions/workflows/tests.yml/badge.svg)](https://github.com/hmm0214/trustwatch/actions/workflows/tests.yml)
-
 **Zero Trust access control with risk-based continuous authentication for web APIs.**
 
 Logging in once, even with MFA, should not mean trusting a session until its token expires. TrustWatch re-evaluates every authenticated session from identity, device, session and network signals. When the risk changes, it changes the access decision mid-session: ALLOW → MONITOR → STEP-UP MFA → RESTRICT → REVOKE. The enforcement point applies that decision on the very next request.
@@ -16,9 +14,9 @@ This is a working research prototype built for a graduation thesis (Faculty of I
 
 | Question | Finding | Evidence |
 |---|---|---|
-| **RQ1**: Does continuous authentication stop post-login attacks that login-time MFA misses? | Compared at the same login burden (MFA at every login in both), continuous evaluation (mode B+) prevented **90 %** of attack runs at the gateway on the live system versus **20 %** for login-time MFA alone (mode A): 45/50 vs 10/50, McNemar p = 5.8·10⁻¹¹, with **0/50** disrupted legitimate sessions in every mode. Stolen-token (A2) and token-replay (A3) attacks were stopped on the attacker's first request. Mode B adds risk-based step-up on top: the same 90 % prevention with **26 instead of 110 MFA prompts** per 100 sessions. A stolen password used from the attacker's own machine (A9) is stopped in every mode; in mode B by an explicit rule (ADR-8), not by a score that only just reaches a band. | [`e2-live-abbplus`](experiments/results/e2-live-abbplus-20261209/report.md), [`e2-logic-abbplus`](experiments/results/e2-logic-abbplus-20261209/report.md) |
-| **RQ2**: How should signals be combined into one score? | `weighted_max` and a plain weighted sum rank attacks equally well (ROC AUC difference −0.001, 95 % CI [−0.009, 0.007]). At fixed bands the results differ sharply (89 % vs 33 % prevention), because the weighted sum compresses the score. Device signals carry most of the detection: removing them drops AUC from 0.88 to 0.62. | [`e3-roc`](experiments/results/e3-roc-20261208/report.md), [`e3-ablation`](experiments/results/e3-ablation-20261208/report.md), [`e3-sweep`](experiments/results/e3-sweep-20261207/report.md) |
-| **RQ3**: How often must risk be re-evaluated, and at what cost? | The hybrid strategy S5 (event-driven, plus per-request for sensitive resources) matches per-request evaluation on prevention (89 %). At 60 req/s it runs **83 % fewer** risk evaluations, has a p95 latency of **16.3 ms vs 26.5 ms**, and uses 40 % less CPU. Its overhead over no re-evaluation is +7.6 ms p95. | [`e3-strategies`](experiments/results/e3-strategies-20261207/report.md), [`rq3-perf`](experiments/results/rq3-perf-20261208/report.md), [`e4-heartbeat`](experiments/results/e4-heartbeat-20261209/report.md) |
+| **RQ1**: Does continuous authentication stop post-login attacks that login-time MFA misses? | Compared at the same login burden (MFA at every login in both), continuous evaluation (mode B+) prevented **90%** of attack runs at the gateway on the live system versus **20%** for login-time MFA alone (mode A): 45/50 vs 10/50, McNemar p = 5.8·10⁻¹¹, with **0/50** disrupted legitimate sessions in every mode. Stolen-token (A2) and token-replay (A3) attacks were stopped on the attacker's first request. Mode B adds risk-based step-up on top: the same 90% prevention with **26 instead of 110 MFA prompts** per 100 sessions. A stolen password used from the attacker's own machine (A9) is stopped in every mode; in mode B by an explicit rule (ADR-8), not by a score that only just reaches a band. | [`e2-live-abbplus`](experiments/results/e2-live-abbplus-20261209/report.md), [`e2-logic-abbplus`](experiments/results/e2-logic-abbplus-20261209/report.md) |
+| **RQ2**: How should signals be combined into one score? | `weighted_max` and a plain weighted sum rank attacks equally well (ROC AUC difference −0.001, 95% CI [−0.009, 0.007]). At fixed bands the results differ sharply (89% vs 33% prevention), because the weighted sum compresses the score. Device signals carry most of the detection: removing them drops AUC from 0.88 to 0.62. | [`e3-roc`](experiments/results/e3-roc-20261208/report.md), [`e3-ablation`](experiments/results/e3-ablation-20261208/report.md), [`e3-sweep`](experiments/results/e3-sweep-20261207/report.md) |
+| **RQ3**: How often must risk be re-evaluated, and at what cost? | The hybrid strategy S5 (event-driven, plus per-request for sensitive resources) matches per-request evaluation on prevention (89%). At 60 req/s it runs **83% fewer** risk evaluations, has a p95 latency of **16.3 ms vs 26.5 ms**, and uses 40% less CPU. Its overhead over no re-evaluation is +7.6 ms p95. | [`e3-strategies`](experiments/results/e3-strategies-20261207/report.md), [`rq3-perf`](experiments/results/rq3-perf-20261208/report.md), [`e4-heartbeat`](experiments/results/e4-heartbeat-20261209/report.md) |
 
 Known limitations, reported rather than hidden:
 
@@ -72,7 +70,7 @@ Switching mode is a single environment variable, so all modes run identical scen
 - The groups are combined with `weighted_max` (β = 0.8) and smoothed with an asymmetric EWMA: risk rises at once and decays slowly.
 - Near-certain evidence overrides the score to 100, for example the same token used from two contexts at the same time.
 - The effective risk for a request adds resource sensitivity: `R_eff = R_t + 10·S`.
-- OPA maps it to bands at 30 / 50 / 70 / 85 (monitor / step-up / restrict / revoke).
+- OPA maps it to bands at 30/50/70/85 (monitor / step-up / restrict / revoke).
 - Every score carries the list of rules that produced it, so each decision can be explained.
 
 Details: [`docs/risk-model.md`](docs/risk-model.md), [`docs/policy.md`](docs/policy.md), [`docs/signals.md`](docs/signals.md), [`docs/threat-model.md`](docs/threat-model.md).

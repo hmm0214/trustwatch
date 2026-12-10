@@ -17,7 +17,7 @@ Cách đo trong khoá luận:
 ### Giả thuyết (chốt cùng protocol; Chương 5 báo chấp nhận hay bác bỏ)
 - **H1 (RQ1):** Prevention@PEP của B cao hơn A (McNemar chính xác, α = 0,05), trong khi FPR gián đoạn của B không cao hơn A và số lần hỏi MFA/100 phiên của B không cao hơn A.
 - **H2 (RQ2):** cách gộp điểm và kiểu làm mượt ảnh hưởng tới kết quả nhiều hơn trọng số từng nhóm; cụ thể AUC (đường ROC theo ngưỡng s) của `weighted_max` cao hơn `weighted`.
-- **H3 (RQ3):** Prevention của S5 không thấp hơn S1 quá 5 điểm phần trăm, với số lần đánh giá/phút ít hơn ít nhất 30 %.
+- **H3 (RQ3):** Prevention của S5 không thấp hơn S1 quá 5 điểm phần trăm, với số lần đánh giá/phút ít hơn ít nhất 30%.
 
 ## 2. Hai mức thực nghiệm
 | Mức | Công cụ | Dùng cho | Thời gian |
@@ -51,9 +51,9 @@ Hai mức dùng **cùng file kịch bản** (`clients/simulator/scenarios/*.yaml
 - **E4b (ngưỡng MISSING):** `heartbeat_missing_s` ∈ {20, 30, 45, 60, 90} × độ dài mất heartbeat g ∈ {10, 20, 30, 45, 60, 90, 120} s, A5b và B3s (B3 với bob, LoA2, đọc `sensitive`), 20 seed, so sánh hành động `deny` và `step_up`.
 
 ## 6. Thống kê
-- Tỉ lệ: khoảng tin cậy Wilson 95 %.
+- Tỉ lệ: khoảng tin cậy Wilson 95%.
 - A so với B: McNemar chính xác trên các cặp cùng (kịch bản, seed); kèm Fisher chính xác cho bảng gộp.
-- Thời gian: trung vị kèm CI 95 % bằng percentile bootstrap (2000 lần lấy mẫu, seed cố định).
+- Thời gian: trung vị kèm CI 95% bằng percentile bootstrap (2000 lần lấy mẫu, seed cố định).
 - Không chọn cấu hình "tốt nhất" rồi báo cáo kết quả trên chính tập đã dùng để chọn. Cấu hình mặc định được cố định trước. Sweep chỉ dùng để mô tả độ nhạy và mặt Pareto.
 
 ## 7. Mối đe doạ tới tính hợp lệ (ghi trong luận văn)

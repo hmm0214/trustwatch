@@ -6,8 +6,8 @@ below the velocity rule (25 requests / 10 s), so mode B sees normal users and th
 measured cost is the cost of re-evaluation, not of blocking.
 
 Users and resources (all allowed for that user from the TRUSTED zone):
-  alice, carol -> 80 % internal (sensitivity 1), 20 % public (0)
-  bob          -> 50 % sensitive (2), 50 % internal (1)   (S5 evaluates sensitivity >= 2 per request)
+  alice, carol -> 80% internal (sensitivity 1), 20% public (0)
+  bob          -> 50% sensitive (2), 50% internal (1)   (S5 evaluates sensitivity >= 2 per request)
 Logins: mode A all LoA2 (gold); mode B alice/carol LoA1 (silver, ADR-1), bob LoA2 because
 `sensitive` requires min_loa 2 (as after a completed step-up).
 

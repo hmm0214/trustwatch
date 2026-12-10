@@ -26,7 +26,7 @@
 
 ## 4. Giới hạn đã biết của thiết kế hiện tại
 - **Proof thiết bị không có nonce:** proof có thể bị phát lại trong ±30 s cho cùng (method, path). Kẻ đọc được một request (có token và proof) có thể lặp lại đúng request đó trong 30 s. Hướng khắc phục: nonce dùng một lần lưu trong Redis, hoặc DPoP (RFC 9449) với `jti`.
-- **A8:** không có tín hiệu nào phân biệt được mã độc chậm với người dùng thật. Sweep E3 cho thấy hạ ngưỡng xuống s = 40 bắt được A8, nhưng 36 % phiên hợp lệ bị báo động. Hướng mở: hồ sơ hành vi theo từng người dùng (ngoài phạm vi đề cương).
+- **A8:** không có tín hiệu nào phân biệt được mã độc chậm với người dùng thật. Sweep E3 cho thấy hạ ngưỡng xuống s = 40 bắt được A8, nhưng 36% phiên hợp lệ bị báo động. Hướng mở: hồ sơ hành vi theo từng người dùng (ngoài phạm vi đề cương).
 - **Đăng nhập LoA1 ở chế độ B:** kẻ có mật khẩu đăng nhập được ở LoA1 (đánh đổi có chủ đích của ADR-1). Từ máy của chính kẻ tấn công (A9), ADR-8 bắt MFA cho mọi tài nguyên trên public vì thiết bị chưa đăng ký. Còn hở: kẻ có mật khẩu **và** dùng một thiết bị đã đăng ký của nạn nhân (gần với A8, tức máy nạn nhân đã bị chiếm), chỉ vào được public và internal tới khi rủi ro tăng.
 - **Vùng mạng theo CIDR** chỉ đúng trong lab; ngoài thực tế cần ASN/GeoIP và danh sách VPN.
 
