@@ -87,6 +87,7 @@ services:
       keycloak: {condition: service_healthy}
       opa: {condition: service_started}
       redis: {condition: service_healthy}
+      logs-init: {condition: service_completed_successfully}
     networks: [internal]
 
   # ---- mode B: PE (risk) / PA (session controller) / PIP (device) ----------
@@ -138,6 +139,14 @@ services:
       net_trusted: {aliases: [app.tw.lab], ipv4_address: 10.10.0.10}
       net_remote: {aliases: [app.tw.lab], ipv4_address: 172.16.0.10}
       net_untrusted: {aliases: [app.tw.lab], ipv4_address: 192.168.50.10}
+
+  # one-shot: the services run as uid 10001; give that user the shared log volume (ADS writes its audit file there)
+  logs-init:
+    image: python:3.12-slim
+    user: "0"
+    command: ["chown", "-R", "10001:10001", "/var/log/trustwatch"]
+    volumes: ["logs:/var/log/trustwatch"]
+    network_mode: none
 
   # one-shot: LoA step-up browser flow (idempotent; see deploy/keycloak/init_loa.py)
   kc-init:
