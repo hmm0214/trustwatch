@@ -16,7 +16,7 @@ ADS = {"ts": "2026-12-07T02:51:43.123+00:00", "epoch": 1796611903.123, "componen
 def test_decision_row_columns_and_types():
     row = T.decision_row(ADS)
     assert len(row) == len(T.DECISION_COLS)
-    d = dict(zip(T.DECISION_COLS, row))
+    d = dict(zip(T.DECISION_COLS, row, strict=True))
     assert d["ts"].timestamp() == ADS["epoch"]
     assert d["reasons"] == ["risk:step_up_band"] and d["pip_events"] == ["ip_changed"]
     assert d["username"] == "bob" and d["risk_score"] == 55.0 and d["http_status"] == 401
@@ -25,13 +25,13 @@ def test_decision_row_columns_and_types():
 
 def test_decision_row_mode_a_minimal():
     d = dict(zip(T.DECISION_COLS, T.decision_row({"ts": "2026-12-07T02:51:43+00:00", "decision": "DENY",
-                                                  "reasons": ["authn:required"], "ip": "-"})))
+                                                  "reasons": ["authn:required"], "ip": "-"}), strict=True))
     assert d["ip"] is None and d["risk_score"] is None and d["pip_events"] == []
 
 
 def test_pep_row_handles_nginx_strings():
     d = dict(zip(T.PEP_COLS, T.pep_row({"ts": "2026-12-07T02:51:43+00:00", "status": "403", "decision": "",
-                                        "request_time": "0.003", "authz_time": "", "ip": "172.16.0.100"})))
+                                        "request_time": "0.003", "authz_time": "", "ip": "172.16.0.100"}), strict=True))
     assert d["status"] == 403 and d["decision"] is None and d["request_time"] == 0.003 and d["authz_time"] is None
 
 

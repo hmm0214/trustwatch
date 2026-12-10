@@ -1,5 +1,5 @@
 name: tests
-# Every test that needs no Docker: Risk Engine, Session Controller, ADS and twcommon unit tests,
+# Every test that needs no Docker: Risk Engine, Session Controller, ADS, audit collector and twcommon unit tests,
 # OPA policy tests, and the logic-level attack/benign scenarios (real OPA server, fake Redis, simulated clock).
 on:
   push:
@@ -14,6 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      - name: Lint (ruff)
+        run: uvx ruff check .
       - name: Install OPA 1.0.0
         run: |
           mkdir -p .tools

@@ -112,7 +112,7 @@ def build_flow(api: Api) -> None:
 
 def main() -> int:
     api = Api()
-    for i in range(60):
+    for _ in range(60):
         try:
             api.login()
             break

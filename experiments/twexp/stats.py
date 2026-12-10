@@ -133,6 +133,6 @@ def auc_bootstrap(pos: dict[str, list[float]], neg: dict[str, list[float]], n_bo
     for x in names:
         for y in names:
             if x < y:
-                d = [p - q for p, q in zip(boots[x], boots[y])]
+                d = [p - q for p, q in zip(boots[x], boots[y], strict=True)]
                 out[f"{x} - {y}"] = (out[x][0] - out[y][0], percentile(d, a), percentile(d, 100 - a))
     return out

@@ -118,7 +118,7 @@ def aggregate(outcomes: list[dict], by=("scenario", "mode", "strategy")) -> list
         groups[tuple(o[k] for k in by)].append(o)
     rows = []
     for key, os_ in sorted(groups.items()):
-        row = dict(zip(by, key))
+        row = dict(zip(by, key, strict=True))
         row["runs"] = len(os_)
         row["errors"] = sum(1 for o in os_ if o.get("error"))
         dur = sum(o["duration_s"] for o in os_)

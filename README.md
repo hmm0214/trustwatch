@@ -100,26 +100,28 @@ make reset       # wipe all state and rebuild
 
 To use a browser from another machine, add `<host-ip> app.tw.lab kc.tw.lab` to its hosts file. The lab users and their lab-only credentials are in [`clients/twlib/twlib/lab_users.py`](clients/twlib/twlib/lab_users.py).
 
-Tests that need no Docker (the Risk Engine, Session Controller, ADS and OPA unit tests, plus the logic-level scenarios) run with `scripts/test-local.sh` on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary. GitHub Actions runs the same suite on every push ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
+The 121 tests that need no Docker (58 unit tests for the Risk Engine, Session Controller, ADS, audit collector and shared library, 38 OPA policy tests, 25 logic-level attack and benign scenarios) run with `make test-local` (or `scripts/test-local.sh`) on Linux or Windows Git Bash. They need `uv` and an OPA 1.x binary. GitHub Actions runs `ruff` and the same suite on every push ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)).
 
 ## Reproducing the experiments
 
 The logic-level experiments run the real Risk Engine and OPA policy against a simulated clock, so thousands of runs take minutes:
 
 ```bash
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e2.py              # RQ1: modes A, B and B+
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py strategies   # RQ3: S1-S5
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py sweep        # RQ2: aggregation, smoothing, thresholds
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py roc          # RQ2: ROC / AUC
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e3.py ablation     # RQ2: signal-group ablation
-uv run --with pyyaml --with fakeredis --with httpx --with redis python experiments/run_e4.py              # missing heartbeat data
+make e2                  # RQ1: modes A, B and B+
+make e3 E3=strategies    # RQ3: S1-S5
+make e3 E3=sweep         # RQ2: aggregation, smoothing, thresholds
+make e3 E3=roc           # RQ2: ROC / AUC
+make e3 E3=ablation      # RQ2: signal-group ablation
+make e4                  # missing heartbeat data
 ```
+
+Each target is one `uv run` call (see the [`Makefile`](Makefile)), so the runners also work without `make`.
 
 The live-level runs go through Keycloak, the gateway and every service:
 
 ```bash
-scripts/live-e2.sh 5     # E2 live, 5 seeds per scenario and mode (MODES="A B B+")
-scripts/perf.sh          # RQ3 latency and CPU/RAM: modes x strategies x load levels
+make live-e2 SEEDS=5     # E2 live, 5 seeds per scenario and mode (MODES="A B B+")
+make perf                # RQ3 latency and CPU/RAM: modes x strategies x load levels
 ```
 
 Each run writes a Markdown report with Wilson and bootstrap confidence intervals and exact McNemar tests on paired seeds. Raw runs go to `experiments/runs/`, which Git ignores. The reports cited above are copied to [`experiments/results/`](experiments/results).

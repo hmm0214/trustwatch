@@ -103,7 +103,7 @@ def cmd_sweep(a) -> Path:
     op_rows = []
     for (agg, sm, al), pts in sorted(curves.items()):
         xy = sorted([(0.0, 0.0)] + [(x, y) for x, y, _ in pts] + [(1.0, 1.0)])
-        area = sum((x1 - x0) * (y0 + y1) / 2 for (x0, y0), (x1, y1) in zip(xy, xy[1:]))
+        area = sum((x1 - x0) * (y0 + y1) / 2 for (x0, y0), (x1, y1) in itertools.pairwise(xy))
         op_rows.append([agg, sm, al, len(pts), f"{area:.3f}",
                         "; ".join(f"s={lv}: ({x:.0%}, {y:.0%})" for x, y, lv in sorted(pts, key=lambda p: p[2]))])
 
@@ -115,7 +115,7 @@ def cmd_sweep(a) -> Path:
     hdr = ["aggregation", "smoothing", "α", "level s", "weights", "Prevention", "ADR", "FPR", "False alarm",
            "MFA/100", "risk step-up/100", "MTTD med"]
     default = next(t for t in table if t["config"] == "weighted_max|asymmetric|a=0.6|s=50|w=default")
-    lines = [f"# E3 sweep (RQ2), logic level, mode B / S5",
+    lines = ["# E3 sweep (RQ2), logic level, mode B / S5",
              "", f"- commit `{git_rev()}`, {len(cfgs)} configs × {len(scenarios)} scenarios × {a.seeds} seeds "
              f"= {len(outcomes)} runs in {time.time() - t0:.0f} s",
              "- bands for level s: monitor s-20, step-up s, restrict s+20, revoke s+35 (101 = never by score)",
@@ -150,7 +150,7 @@ def cmd_strategies(a) -> Path:
     per = aggregate(outcomes, by=("scenario", "strategy"))
     pooled = aggregate([{**o, "scenario": "ALL-" + o["label"]} for o in outcomes], by=("scenario", "strategy"))
     write_csv(out / "summary.csv", per + pooled)
-    lines = [f"# E3 strategies (RQ3), logic level, mode B", "",
+    lines = ["# E3 strategies (RQ3), logic level, mode B", "",
              f"- commit `{git_rev()}`, {len(outcomes)} runs in {time.time() - t0:.0f} s; times in simulated seconds",
              "- S1 per request · S2 sweep 5 s · S3 sweep 30 s · S4 events + cache · "
              "S5 events + per-request for sensitivity ≥ 2 + heartbeat sweep 5 s",

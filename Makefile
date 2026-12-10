@@ -1,6 +1,7 @@
 DC := docker compose
 
-.PHONY: env up down reset ps logs test opa-test unit audit obs obs-down psql audit-demo demo
+.PHONY: env up down reset ps logs test opa-test unit audit obs obs-down psql audit-demo demo \
+        test-local lint e2 e3 e4 live-e2 perf
 
 env:
 	@test -f .env || cp .env.example .env
@@ -49,3 +50,29 @@ audit-demo:         ## demo scene 4: ADS decisions joined with PEP responses (la
 SCENARIOS ?= A2 B10 B1
 demo:               ## demo: each scenario in mode A then mode B (make demo SCENARIOS="A2 B10 B1")
 	scripts/demo.sh $(SCENARIOS)
+
+# ---- No Docker needed (Linux or Windows Git Bash with uv; test-local also needs an OPA 1.x binary) ----
+test-local:         ## unit + OPA + logic-level scenario tests (what CI runs)
+	bash scripts/test-local.sh
+
+lint:               ## ruff over every Python package (settings in ruff.toml)
+	uvx ruff check .
+
+EXP := uv run --with pyyaml --with fakeredis --with httpx --with redis python
+e2:                 ## RQ1, logic level: modes A, B and B+
+	$(EXP) experiments/run_e2.py
+
+E3 ?= strategies
+e3:                 ## RQ2/RQ3, logic level: make e3 E3=strategies|sweep|roc|ablation
+	$(EXP) experiments/run_e3.py $(E3)
+
+e4:                 ## missing heartbeat data, logic level
+	$(EXP) experiments/run_e4.py
+
+# ---- Live level (needs the running stack) ----
+SEEDS ?= 5
+live-e2:            ## E2 through Keycloak, the gateway and every service (MODES="A B B+")
+	scripts/live-e2.sh $(SEEDS)
+
+perf:               ## RQ3 latency and CPU/RAM: modes x strategies x load levels
+	scripts/perf.sh

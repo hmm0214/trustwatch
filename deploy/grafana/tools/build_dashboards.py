@@ -55,14 +55,31 @@ def dash(uid, title, panels, templating=None, refresh="5s", time_from="now-30m")
             "templating": {"list": templating or []}, "editable": True}
 
 
-q = lambda s: f'histogram_quantile({s}, sum by (le) (rate(tw_decision_latency_ms_bucket{{stage="total"}}[1m])))'
+def q(s: str) -> str:
+    return f'histogram_quantile({s}, sum by (le) (rate(tw_decision_latency_ms_bucket{{stage="total"}}[1m])))'
+
+
+# Not stacked, one fixed color per outcome: stacked series that are mostly zero drew ALLOW traffic in STEP_UP red.
+OUTCOME_COLORS = {"ALLOW": "green", "MONITOR": "blue", "STEP_UP": "orange", "DENY": "purple",
+                  "RESTRICT": "yellow", "REVOKE": "red"}
+
+
+def outcome_panel(x, y):
+    p = ts_panel("Decisions / s by outcome",
+                 [prom("sum by (decision) (rate(tw_decisions_total[1m]))", "{{decision}}")], x, y, unit="reqps")
+    p["fieldConfig"]["overrides"] = [
+        {"matcher": {"id": "byName", "options": name},
+         "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": color}}]}
+        for name, color in OUTCOME_COLORS.items()]
+    return p
+
+
 overview = dash("tw-overview", "TrustWatch — overview", [
     stat("Active sessions (10 min)", "tw_active_sessions", 0, 0),
     stat("Revoked sessions (deny-list)", "tw_revoked_sessions", 6, 0),
     stat("Decisions / s", "sum(rate(tw_decisions_total[1m]))", 12, 0),
     stat("ADS p95 latency (ms)", q(0.95), 18, 0),
-    ts_panel("Decisions / s by outcome", [prom("sum by (decision) (rate(tw_decisions_total[1m]))", "{{decision}}")],
-             0, 4, stack=True, unit="reqps"),
+    outcome_panel(0, 4),
     ts_panel("ADS latency (ms)", [prom(q(0.5), "p50", "A"), prom(q(0.95), "p95", "B"), prom(q(0.99), "p99", "C")],
              12, 4, unit="ms"),
     ts_panel("Latency p95 by stage (ms)", [prom('histogram_quantile(0.95, sum by (le, stage) '

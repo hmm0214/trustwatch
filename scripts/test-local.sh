@@ -8,7 +8,7 @@ OPA="${TW_OPA_BIN:-$(command -v opa || ls .tools/opa.exe .tools/opa 2>/dev/null 
 OPA="$(cd "$(dirname "$OPA")" && pwd)/$(basename "$OPA")"   # absolute: later steps cd elsewhere
 U="uvx --python 3.11 --with fakeredis --with httpx --with fastapi --with redis --with-editable libs/twcommon pytest -q -p no:cacheprovider"
 # each service has its own "app" package: run suites in separate processes
-for t in services/risk-engine/tests services/session-controller/tests services/ads/tests libs/twcommon/tests; do
+for t in services/risk-engine/tests services/session-controller/tests services/ads/tests services/audit-collector/tests libs/twcommon/tests; do
   echo "== $t"; $U "$t"
 done
 echo "== opa"; "$OPA" check --strict deploy/opa/bundle; "$OPA" test deploy/opa/bundle
