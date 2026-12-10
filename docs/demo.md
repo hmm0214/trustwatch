@@ -6,7 +6,7 @@ Thời gian tham khảo khi stack đã chạy sẵn: `scripts/demo.sh A2 B10 B1`
 
 ## Chuẩn bị
 1. `make up` rồi `make obs` để bật stack và Grafana.
-2. Mở Grafana ở `http://<host>:3000`, dashboard `tw-session`, khoảng thời gian "Last 15 minutes", tự làm mới 5 s.
+2. Mở Grafana ở `http://<host>:3000`, dashboard `tw-session`, khoảng thời gian "Last 15 minutes", tự làm mới 5 s. Phiên mới hiện ở bảng cuối trang ("Sessions with non-ALLOW decisions"); bấm vào sid để mở dòng thời gian của phiên đó, không cần tải lại trang.
 3. Chạy thử `scripts/demo.sh A2 B10 B1` một lần, rồi kiểm tra `make audit-demo`: mục 4 và 5 phải trả 0 dòng (không lệch, không lỗi 5xx).
 
 ## Các màn
