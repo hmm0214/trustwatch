@@ -183,7 +183,7 @@
   {
    "id": 16,
    "type": "table",
-   "title": "Sessions with non-ALLOW decisions (pick one above)",
+   "title": "Sessions with non-ALLOW decisions (click a sid to open its timeline)",
    "datasource": {
     "type": "grafana-postgresql-datasource",
     "uid": "tw-pg"
@@ -213,7 +213,25 @@
    },
    "fieldConfig": {
     "defaults": {},
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "sid"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Open this session",
+          "url": "/d/tw-session/?var-sid=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     }
+    ]
    }
   }
  ],

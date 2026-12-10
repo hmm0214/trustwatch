@@ -96,6 +96,23 @@ overview = dash("tw-overview", "TrustWatch — overview", [
              0, 28, w=24, unit="reqps"),
 ])
 
+def sessions_table():
+    # This table refreshes with the dashboard; the sid variable's list only reloads on page load or a
+    # time-range change. A data link on the sid column opens a session that started after the page loaded.
+    t = table("Sessions with non-ALLOW decisions (click a sid to open its timeline)",
+              "SELECT sid, username, min(ts) AS first_seen, max(ts) AS last_seen, count(*) AS requests, "
+              "count(*) FILTER (WHERE decision NOT IN ('ALLOW','MONITOR')) AS refused, max(risk_score) AS max_r_t, "
+              "string_agg(DISTINCT decision, ',') AS decisions FROM decisions WHERE sid IS NOT NULL AND "
+              "$__timeFilter(ts) GROUP BY sid, username ORDER BY refused DESC, last_seen DESC LIMIT 50",
+              0, 27, h=9)
+    t["fieldConfig"]["overrides"] = [{
+        "matcher": {"id": "byName", "options": "sid"},
+        "properties": [{"id": "links", "value": [{
+            "title": "Open this session",
+            "url": "/d/tw-session/?var-sid=${__value.raw}&${__url_time_range}"}]}]}]
+    return t
+
+
 sid_var = {"name": "sid", "label": "Session (sid)", "type": "query", "datasource": PG, "refresh": 2,
            "query": "SELECT sid FROM decisions WHERE sid IS NOT NULL AND $__timeFilter(ts) "
                     "GROUP BY sid ORDER BY max(ts) DESC LIMIT 200",
@@ -116,12 +133,7 @@ timeline = dash("tw-session", "TrustWatch — session timeline (explainability)"
     table("PIP events of the session",
           "SELECT ts, type, detail FROM pip_events WHERE sid = '$sid' AND $__timeFilter(ts) ORDER BY ts DESC "
           "LIMIT 200", 12, 20, w=12, h=7),
-    table("Sessions with non-ALLOW decisions (pick one above)",
-          "SELECT sid, username, min(ts) AS first_seen, max(ts) AS last_seen, count(*) AS requests, "
-          "count(*) FILTER (WHERE decision NOT IN ('ALLOW','MONITOR')) AS refused, max(risk_score) AS max_r_t, "
-          "string_agg(DISTINCT decision, ',') AS decisions FROM decisions WHERE sid IS NOT NULL AND "
-          "$__timeFilter(ts) GROUP BY sid, username ORDER BY refused DESC, last_seen DESC LIMIT 50",
-          0, 27, h=9),
+    sessions_table(),
 ], templating=[sid_var], refresh="10s", time_from="now-3h")
 
 OUT.mkdir(parents=True, exist_ok=True)
