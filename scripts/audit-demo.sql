@@ -59,7 +59,9 @@ SELECT d.decision AS ads_decision, p.status AS pep_status, count(*) AS n
  GROUP BY 1, 2;
 
 \echo '== 5. Request PEP khong co quyet dinh ADS tuong ung, hoac loi 5xx (ky vong 0)'
-SELECT count(*) FILTER (WHERE d.request_id IS NULL) AS pep_without_ads,
+-- 400 = malformed URI (e.g. encoded path traversal) rejected by Nginx before the auth subrequest
+SELECT count(*) FILTER (WHERE d.request_id IS NULL AND p.status <> 400) AS pep_without_ads,
+       count(*) FILTER (WHERE d.request_id IS NULL AND p.status = 400) AS rejected_by_nginx,
        count(*) FILTER (WHERE p.status >= 500) AS http_5xx
   FROM pep_access p LEFT JOIN decisions d ON d.request_id = p.request_id
  WHERE p.ts > now() - make_interval(mins => :minutes);
