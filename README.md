@@ -160,3 +160,7 @@ Python (FastAPI) · Open Policy Agent (Rego) · Keycloak · Nginx · Redis · Po
 - NIST SP 800-207, *Zero Trust Architecture*, 2020.
 - NIST SP 800-63B, *Digital Identity Guidelines: Authentication and Lifecycle Management*.
 - RFC 9470, *OAuth 2.0 Step Up Authentication Challenge Protocol*, 2023.
+
+## License
+
+MIT, see [`LICENSE`](LICENSE). The lab credentials in this repository are for the isolated test lab only.
