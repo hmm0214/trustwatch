@@ -18,6 +18,10 @@ This is a working research prototype built for a graduation thesis (Faculty of I
 | **RQ2**: How should signals be combined into one score? | `weighted_max` and a plain weighted sum rank attacks equally well (ROC AUC difference −0.001, 95% CI [−0.009, 0.007]). At fixed bands the results differ sharply (89% vs 33% prevention), because the weighted sum compresses the score. Device signals carry most of the detection: removing them drops AUC from 0.88 to 0.62. | [`e3-roc`](experiments/results/e3-roc-20261208/report.md), [`e3-ablation`](experiments/results/e3-ablation-20261208/report.md), [`e3-sweep`](experiments/results/e3-sweep-20261207/report.md) |
 | **RQ3**: How often must risk be re-evaluated, and at what cost? | The hybrid strategy S5 (event-driven, plus per-request for sensitive resources) matches per-request evaluation on prevention (89%). At 60 req/s it runs **83% fewer** risk evaluations, has a p95 latency of **16.3 ms vs 26.5 ms**, and uses 40% less CPU. Its overhead over no re-evaluation is +7.6 ms p95. | [`e3-strategies`](experiments/results/e3-strategies-20261207/report.md), [`rq3-perf`](experiments/results/rq3-perf-20261208/report.md), [`e4-heartbeat`](experiments/results/e4-heartbeat-20261209/report.md) |
 
+<p align="center"><img src="docs/img/session-timeline.png" alt="Grafana session timeline for a replayed token: ALLOW, then STEP_UP when the token appears from another device and network, then REVOKE once the same token is used from two contexts at once" width="100%"></p>
+
+*A stolen session token replayed from another network (scenario A3, live system, Grafana session dashboard). The first attacker request is challenged (risk 48, device proof fails); when the token is then used from two contexts at once, the risk is overridden to 100 and the Session Controller revokes the session. Every row lists the rules that produced the decision.*
+
 Known limitations, reported rather than hidden:
 
 - **Undetected attack.** Low-and-slow exfiltration by malware on the user's own managed device (scenario A8) leaves no signal, and it caps ROC AUC near 0.89.
@@ -87,7 +91,7 @@ Design decisions in English: [`docs/decisions.md`](docs/decisions.md). Details (
 
 ## Quick start
 
-Requires a Linux host or VM with Docker Engine and Compose v2 (tested on Ubuntu Server 24.04, 4 vCPU, 8 GB RAM). VM setup notes: [`docs/setup-vm.md`](docs/setup-vm.md).
+Requires a Linux host or VM with Docker Engine and Compose v2 (tested on Ubuntu Server 24.04, 4 vCPU, 8 GB RAM). All application containers run as an unprivileged user. VM setup notes: [`docs/setup-vm.md`](docs/setup-vm.md).
 
 ```bash
 make up          # create .env from .env.example, build and start the stack, wait for health checks
