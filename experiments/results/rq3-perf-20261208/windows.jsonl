@@ -1,0 +1,15 @@
+{"label": "A", "mode": "A", "rate": 10, "t_start": 1796735985.3182385, "t_end": 1796736045.3182385, "sessions": 10, "login_s": 0.9}
+{"label": "A", "mode": "A", "rate": 30, "t_start": 1796736059.7902873, "t_end": 1796736119.7902873, "sessions": 30, "login_s": 2.5}
+{"label": "A", "mode": "A", "rate": 60, "t_start": 1796736137.2389586, "t_end": 1796736197.2389586, "sessions": 60, "login_s": 5.4}
+{"label": "S1", "mode": "B", "rate": 10, "t_start": 1796736226.2565672, "t_end": 1796736286.2565672, "sessions": 10, "login_s": 0.7}
+{"label": "S1", "mode": "B", "rate": 30, "t_start": 1796736300.562575, "t_end": 1796736360.562575, "sessions": 30, "login_s": 2.1}
+{"label": "S1", "mode": "B", "rate": 60, "t_start": 1796736376.9536698, "t_end": 1796736436.9536698, "sessions": 60, "login_s": 4.3}
+{"label": "S2", "mode": "B", "rate": 10, "t_start": 1796736465.9355514, "t_end": 1796736525.9355514, "sessions": 10, "login_s": 0.7}
+{"label": "S2", "mode": "B", "rate": 30, "t_start": 1796736539.965425, "t_end": 1796736599.965425, "sessions": 30, "login_s": 2.0}
+{"label": "S2", "mode": "B", "rate": 60, "t_start": 1796736616.1559155, "t_end": 1796736676.1559155, "sessions": 60, "login_s": 4.2}
+{"label": "S4", "mode": "B", "rate": 10, "t_start": 1796736705.2771907, "t_end": 1796736765.2771907, "sessions": 10, "login_s": 0.7}
+{"label": "S4", "mode": "B", "rate": 30, "t_start": 1796736779.1655433, "t_end": 1796736839.1655433, "sessions": 30, "login_s": 2.1}
+{"label": "S4", "mode": "B", "rate": 60, "t_start": 1796736855.6161165, "t_end": 1796736915.6161165, "sessions": 60, "login_s": 4.4}
+{"label": "S5", "mode": "B", "rate": 10, "t_start": 1796736944.7143602, "t_end": 1796737004.7143602, "sessions": 10, "login_s": 0.7}
+{"label": "S5", "mode": "B", "rate": 30, "t_start": 1796737018.7385895, "t_end": 1796737078.7385895, "sessions": 30, "login_s": 2.0}
+{"label": "S5", "mode": "B", "rate": 60, "t_start": 1796737095.052141, "t_end": 1796737155.052141, "sessions": 60, "login_s": 4.3}

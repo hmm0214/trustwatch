@@ -1,6 +1,6 @@
 # Experiment results
 
-All results here are **preliminary**: they were run while the system was still being developed, before the experiment protocol is frozen (planned for 24/01/2027). The official runs will be repeated on the frozen protocol and reported separately. Each report names its commit, seeds and confidence intervals.
+All results here are **preliminary**: they were run while the system was still being developed, before the experiment protocol is frozen (planned for 24/01/2027). The official runs will be repeated on the frozen protocol and reported separately. Each report names its commit, seeds and confidence intervals. Live runs also keep their raw per-run rows (`outcomes.jsonl`, `windows.jsonl` for the load test), so the numbers in each report can be recomputed.
 
 Some folders are kept only as a record of how the results changed after a design decision. The table says which report is current for each question.
 

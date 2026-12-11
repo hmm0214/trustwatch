@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 experiments/runs/
 *.jsonl
+!experiments/results/**/*.jsonl
 .ipynb_checkpoints/
 *.egg-info/
 build/
